@@ -159,7 +159,7 @@ def find_db(arg):
     if arg:
         return arg
     base = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
-    return os.path.join(base, "winless", "winless.db")
+    return os.path.join(base, "winmore", "winmore.db")
 
 
 def load_annotations(db, names, include_deleted=False):

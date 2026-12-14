@@ -19,7 +19,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import concurrent.futures as cf
 
 # the corpus machinery (file lists, per-corpus defines, the other targets' builds) belongs to the v7unix-toolchain repo; this script borrows it
-TOOLCHAIN = os.environ.get('TOOLCHAIN', os.path.join(os.path.dirname(REPO), 'facetlang', 'pdp11', 'v7unix-toolchain')) + '/tools'
+TOOLCHAIN = os.environ.get('TOOLCHAIN', os.path.join(os.path.dirname(REPO), 'pdp11', 'v7unix-toolchain')) + '/tools'
 sys.path.insert(0, TOOLCHAIN)
 import corpus
 # pdp64 is LP64, little-endian, signed char, like aarch64: the same musl headers and the same defines (the same preprocessed text);

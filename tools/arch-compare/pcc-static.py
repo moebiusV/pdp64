@@ -7,7 +7,7 @@ import os, sys, subprocess, tempfile, concurrent.futures as cf
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import objstat
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-TOOLCHAIN = os.environ.get('TOOLCHAIN', os.path.join(os.path.dirname(REPO), 'facetlang', 'pdp11', 'v7unix-toolchain')) + '/tools'
+TOOLCHAIN = os.environ.get('TOOLCHAIN', os.path.join(os.path.dirname(REPO), 'pdp11', 'v7unix-toolchain')) + '/tools'
 sys.path.insert(0, TOOLCHAIN)
 from corpus import ARCH
 indir, out, arch, ccom = sys.argv[1:5]

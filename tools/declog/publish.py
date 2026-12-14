@@ -11,8 +11,8 @@ D = '/home/david/claude/pdp64/docs/decision-log/'
 SUB = [('/home/david/claude/status-check/pcc/', 'pcc:'), ('/home/david/claude/status-check/ada-on-alpine/', 'ada-on-alpine:'),
        ('/home/david/claude/status-check/mustache-ada/', 'mustache-ada:'), ('/home/david/claude/status-check/hbnf-silentpc-untracked/', 'uncommitted (other machine): '),
        ('/home/david/claude/status-check/hbnf/', ''), ('/home/david/claude/status-check/imp72/', ''), ('/home/david/claude/pdp64/', ''),
-       ('/home/david/claude/pcc-enc/', 'pcc-enc:'), ('/home/david/claude/facetlang/pdp11/v7unix-toolchain/', 'v7unix-toolchain:'),
-       ('/home/david/claude/facetlang/pdp11/', 'facetlang/pdp11/'), ('/home/david/claude/silentpc-archive/imp72-repo/', ''),
+       ('/home/david/claude/pcc-enc/', 'pcc-enc:'), ('/home/david/claude/pdp11/v7unix-toolchain/', 'v7unix-toolchain:'),
+       ('/home/david/claude/pdp11/', 'pdp11/'), ('/home/david/claude/silentpc-archive/imp72-repo/', ''),
        ('/home/david/claude/pcc-pr/', 'pcc-pr:'), ('/home/david/claude/', '')]
 LINK = {
     'pdp64': ('/home/david/claude/pdp64', 'docs/decisions-and-status.md', 'README.md',

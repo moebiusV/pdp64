@@ -12,7 +12,7 @@ Writes OUTDIR/NNN.i and OUTDIR/index.tsv (NNN, corpus, source).  corpus.py comes
 """
 import os, sys, concurrent.futures as cf
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-TOOLCHAIN = os.environ.get('TOOLCHAIN', os.path.join(os.path.dirname(REPO), 'facetlang', 'pdp11', 'v7unix-toolchain')) + '/tools'
+TOOLCHAIN = os.environ.get('TOOLCHAIN', os.path.join(os.path.dirname(REPO), 'pdp11', 'v7unix-toolchain')) + '/tools'
 sys.path.insert(0, TOOLCHAIN)
 import corpus
 from corpus import ROOT, ARCH, CORPORA, run

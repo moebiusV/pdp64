@@ -22,7 +22,7 @@ Sibling directories of this repository; paths are relative to its root and every
 | llvm-pdp64 | `../llvm-pdp64` | the LLVM back end (a code generator: stages 1 to 2b), its tests and benchmarks; authoritative since 2026-11-24 (it was `llvm/` here); the tables in `target/PDP64/gen` are written by `tools/gen-llvm-td.py` here (`LLVM_PDP64`) |
 | qemu-pdp64 | `../qemu-pdp64` | the QEMU target (`qemu-system-pdp64`; a user-mode `qemu-pdp64` is planned beside it); authoritative since 2026-11-24 (it was `qemu/` here); its `sync.sh` copies the shared core and the tables from here (`QEMU_PDP64`) |
 | pcc | `../pcc` | the portable C compiler with the pdp64 back end in `arch/pdp64`; the branch `chk-builtins` (on `single-pdp64`, pushed to pcc's remote, not merged into master) adds the run-time checks: the built-ins, `-xchecks` (every subscript of an array of known size), the pass that drops the provable checks, and the check instructions `ctcc`, `cteq` with `.chk` lines; `-xchk-call` gives the old call form; no vectorizer |
-| v7unix-toolchain | `../facetlang/pdp11/v7unix-toolchain` | corpus tooling for the size measurements and the C test programs |
+| v7unix-toolchain | `../pdp11/v7unix-toolchain` | corpus tooling for the size measurements and the C test programs |
 | QEMU source | `../qemu-src` | `git clone --depth 1 --branch v11.1.2 https://gitlab.com/qemu-project/qemu.git ../qemu-src`; the target is installed into it by `qemu-pdp64/build.sh` |
 | LLVM source | `../llvm-project` | `llvmorg-21.1.8`; never committed |
 

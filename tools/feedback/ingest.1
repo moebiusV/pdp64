@@ -18,7 +18,7 @@ combination; free text that is not a letter list is taken as "other".  A letter 
 not offer is reported as not offered.
 .PP
 Annotations are read from the SQLite database of the pager
-(\fI~/.local/share/winless/winless.db\fR, table \fIannotations\fR) for the rows whose file is the
+(\fI~/.local/share/winmore/winmore.db\fR, table \fIannotations\fR) for the rows whose file is the
 form's absolute path (add names with \fB\-\-annot\-file\fR when the notes were made on another path),
 excluding hidden ones.  A selection is matched by its rows (lines).  The output of the pager's
 \fBannotations\fR command is not parsed.  A missing or unreadable database is reported, not fatal.
@@ -43,4 +43,4 @@ Do not read the annotation database.
 .I docs/feedback/answers.json
 .SH SEE ALSO
 .BR mkfeedback.py (1),
-.BR winless (1)
+.BR winmore (1)
