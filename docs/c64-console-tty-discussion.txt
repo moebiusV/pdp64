@@ -1,0 +1,666 @@
+THE C64 SCREEN MODEL, THE UNIX TTY LINE DISCIPLINE, AND THE PDP64 CONSOLE
+A summary of the discussion of 2026-12-13 and 2026-12-14
+
+==========================================================================
+0.  WHAT THIS FILE IS, AND WHERE ITS FACTS COME FROM
+==========================================================================
+
+This file records one long conversation between the author and the
+assistant.  It starts from a question about the old chronicle threads on
+the PDP-11 and the C64, and ends with how a pdp64 console, its sound and
+its microphone should behave when several consoles exist.
+
+Sources, so that each claim can be weighed:
+
+  (a) The chronicle export c64stuff.txt (in the repository root, dated
+      Oct 23; the export of every thread matching "c64").  The live
+      chronicle database was NOT queried, so threads after that date are
+      not covered.  The threads used:
+        - 2026-06-18  "Custom terminal backend for ncurses"
+        - 2026-08-29  "Retro CPU mashup with C64 graphics and modern I/O"
+          and the review rounds that follow it (revisions 5 and 6)
+        - 2026-05-08  "Unix Haters Handbook on curses/ncurses"
+  (b) Source code that was read and counted on this machine, all from the
+      Unix source tree kept next to the repository: the Seventh Edition
+      (V7) kernel, headers and libc, and the 4.1cBSD and 4.2BSD pty
+      drivers.  Every line count in section 9 is a raw line count
+      (blank lines and comments included) of those files.
+  (c) The assistant's general knowledge and reasoning.  This is marked
+      "estimate" or "from memory" wherever it appears.  It was not
+      checked against the pdp64 documents: what docs/ already says about
+      the console, the display and audio was NOT read.  Section 15 lists
+      what that leaves open.
+
+Status labels used in section 14: an AUTHOR statement is the author's own
+words or a decision he made; a PROPOSAL is the assistant's suggestion that
+the author has not accepted.
+
+==========================================================================
+1.  THE C64 GRAPHICS AND TEXT MODEL
+==========================================================================
+
+The central idea: the display is memory, not a device you talk to.  The
+program reads and writes it with PEEK and POKE; there is no driver and no
+protocol between the program and the picture.
+
+Text mode
+  - The screen is a grid of 40 columns by 25 rows.  Each cell is one byte,
+    a screen code, in screen memory (at $0400 by default).
+  - Colour is a parallel array, "colour RAM", at $D800: 1000 cells of 4
+    bits, one foreground colour per cell.  There is one global background
+    colour (a VIC-II register), not one per cell.
+  - The glyph shapes come from a character ROM.  A program can point the
+    VIC-II at a font in RAM instead and so supply its own glyphs.
+
+Graphics modes
+  - The VIC-II chip, at $D000-$D3FF, has mode bits in its registers
+    (multicolour, extended colour, bitmap mode).  The same cell-structured
+    memory is then read differently.
+  - Bitmap mode is 320x200 in two colours per cell, or 160x200
+    multicolour.  The bitmap is stored in character-cell order, not
+    linearly, so plotting a pixel needs a cell-address calculation.  (This
+    is one of the C64 "warts" the August 29 review rounds fixed in the
+    pdp64 version.)
+  - Eight hardware sprites, each with position, colour and a pointer.
+    Sprite pointers live inside screen RAM (at screen + $03F8), so moving
+    the text screen moves the sprite pointers.
+  - A raster interrupt: the program asks to be interrupted at a given
+    scan line and changes the registers mid-frame.  The VIC-II steals bus
+    cycles from the CPU on "bad lines", which is why C64 raster code
+    counts cycles.
+
+The consequence for programming: a text screen and a bitmap screen are
+both arrays a program owns.  Putting a character is an array store;
+reading it back is the same array read.
+
+==========================================================================
+2.  THE KERNAL SCREEN EDITOR (THE C64'S NEAREST THING TO A TTY)
+==========================================================================
+
+  CHROUT  Takes a stream of PETSCII bytes.  Control codes move the cursor
+          relatively, change colour, clear the screen, go home.  There is
+          NO absolute "go to row, column" in the stream: you position by
+          HOME plus a number of cursor-downs and cursor-rights, or by
+          poking the cursor locations in zero page.
+  CHRIN   Lets the user roam the whole screen with the cursor keys.  When
+          RETURN is pressed, CHRIN takes the logical line (up to 80
+          characters, spanning screen lines) out of screen memory.  So
+          the screen IS the line buffer; there is no private one.
+  GETIN   Returns a raw key from a 10-byte keyboard buffer that the
+          60 Hz keyboard-scan interrupt fills.
+
+These routines are reached through vectors held in RAM, so a program or an
+operating system can replace them.  That is where a line discipline would
+hook in.
+
+So the C64 already has a rough cooked/raw split (CHRIN against GETIN), but
+it is a screen editor, not a Unix line discipline.
+
+==========================================================================
+3.  WHAT A CLASSIC UNIX LINE DISCIPLINE WOULD NEED, AND WHAT IT COSTS
+==========================================================================
+
+To make a C64 behave as a classic Unix tty, the following would have to be
+added:
+
+  - Queues: raw and canonical input queues and an output queue between
+    the interrupt handlers and read/write, in place of the 10-byte
+    buffer.
+  - Canonical input: a private line buffer with erase, kill, end-of-file
+    and echo, in place of harvesting the line off the screen.
+  - Signals: interrupt and quit characters that signal a process.  This
+    presumes a kernel with processes; the polled RUN/STOP key is the
+    nearest the C64 has.
+  - Output processing and modes: newline to carriage-return-newline,
+    tabs, PETSCII/ASCII translation, ^S/^Q flow control, and stty-style
+    mode bits (RAW, CBREAK, ECHO, CRMOD).
+  - The screen as a terminal: the screen editor reduced to a terminal
+    emulator behind that stream, parsing bytes into pokes, with one
+    absolute cursor-address command added.  The trap noted in the June
+    18 thread: terminfo's "cup" cannot synthesise "HOME plus N
+    cursor-downs", because a terminfo parameter string has arithmetic and
+    conditionals but no loop.
+  - Device independence: the same discipline in front of the RS-232 port
+    as in front of the keyboard and screen.
+
+"Cost", in the author's sense of loss: the loss falls only on programs
+that speak tty.  They see a byte stream and a line buffer, and lose the
+C64's roam-the-screen editor and direct cell access.  The machine itself
+loses nothing: the tty is just one writer into the cell grid (stream
+parser to pokes).  The bitmap modes, sprites and raster interrupts live
+in separate registers and planes that the tty never touches, so native
+programs can still PEEK and POKE all of it, alongside or underneath a
+running Unix session.  This is the split the June 18 thread reached: the
+store is authoritative, peek/poke is the internal interface, and a pty in
+front serves unmodified Unix programs.
+
+==========================================================================
+4.  WHO REMEMBERS WHERE THINGS ARE ON THE SCREEN: TTY, TERMINAL, CURSES
+==========================================================================
+
+  - The tty (the kernel's line discipline) does NOT remember the screen.
+    It knows the input line being edited and roughly which column the
+    cursor is in, so that it can echo erases and expand tabs.
+  - The terminal (hardware or emulator) holds the cell grid, but it is
+    write-only from the program's side: a program can send bytes to it
+    and cannot read back what a cell holds.
+  - Curses keeps its own copy of the screen in the program's memory:
+    what it believes is displayed, and what is wanted.  It diffs the two
+    and sends the cheapest escape sequences to make the terminal match.
+
+So curses rebuilds in user space what the C64 has natively: a screen that
+can be addressed by cell and read back.  The difference is that the
+C64's screen memory is the single authoritative store, while curses's
+copy is a guess about a remote one.  The guess goes stale when anything
+else writes to the terminal, which is why curses programs have a ^L
+(redraw) key.
+
+In the author's design a native program peeks the real store, and curses
+programs running over the pty keep their shadow copy without knowing the
+difference.
+
+==========================================================================
+5.  WHY THE C64-STYLE INTERFACE GIVES A NICER API THAN CURSES
+==========================================================================
+
+The screen becomes an ordinary array the program owns, instead of a
+remote device it negotiates with.
+
+  Display a character:  screen[row*cols + col] = cell
+  Read it back:         the same expression on the right-hand side
+  Colour:               a field of the cell, not a numbered "pair" that
+                        has to be registered first
+
+Curses needs, for the same thing: initscr, termios setup and teardown,
+init_pair, wmove and waddch, refresh, and a restore path for when the
+program crashes.
+
+What disappears:
+  - the terminal database (terminfo, capability strings, per-terminal
+    quirks);
+  - the shadow screens and the diff, so no ^L redraw;
+  - escape-sequence parsing on input (keys arrive as key events, so there
+    is no "was that ESC a keypress or the start of an arrow key" timeout
+    guess);
+  - raw/cbreak/echo mode juggling;
+  - colour pairs and attribute limits (each cell carries its own
+    colours).
+
+What stays, because it is real work: windows and clipping, scrolling
+regions (now a memmove), box drawing, wide and combining characters, and
+line editing if wanted.
+
+What curses buys that direct memory does not: working over a dumb byte
+link to a far-away terminal.  The author's design covers that with the 9p
+facade (section 6) and the pty shim, so native programs do not pay for it.
+
+Code reduction.  These are ESTIMATES; no measurement was made.
+  - The library: ncurses is on the order of a hundred thousand lines, most
+    of it terminfo, output optimisation and input decoding.  A cell-store
+    library with windows and clipping should be one to two thousand lines.
+  - The application: perhaps 10 to 30 percent of the user-interface code,
+    because the program's own layout and logic remain.  The larger gain is
+    whole classes of bugs gone (stale screens, terminals garbled after a
+    crash, key-decoding glitches), not line count.
+
+==========================================================================
+6.  THE 9P FACADE
+==========================================================================
+
+From the June 18 thread ("Custom terminal backend for ncurses"): the
+author's console program splits into two roles.
+
+  The renderer   Owns the backing store (the cell grid, the overflow data
+                 for cells needing more than one codepoint, the sprite
+                 planes) and the SDL window.  Its only interface is peek
+                 and poke into the store; it knows nothing about 9p.
+  The 9p server  A thin layer over the same store that presents it as a
+                 small file tree, so any program, local or over a
+                 network, can read and write the screen with ordinary
+                 read, write and seek.
+
+The tree as it stood at the end of that thread:
+
+  screen      the cell grid, fixed-size records, so cell (row, col) is at
+              a computable offset
+  moredata    the extra bytes for cells flagged as having more (combining
+              characters and the like)
+  sprites/    sprite bitmaps with their position and depth
+  ctl         readable and writable control file (size, modes, commands)
+  format      a versioned s-expression schema describing the whole tree
+  README      the description for humans
+  (screen, moredata and format also have .json twins)
+
+A seek plus write on "screen" is a poke; a read is a peek.  A remote
+program therefore gets the C64's readable, addressable screen, which a
+tty byte stream cannot give.
+
+9p does NOT replace the pty.  Unmodified Unix programs still call isatty,
+tcgetattr and the window-size ioctl, which need a real tty.  They get the
+pty shim, which parses their escape sequences into pokes; native programs
+use the files or the memory directly.
+
+==========================================================================
+7.  HOW BIG IS A PTY SHIM OVER THE C64-STYLE TERMINAL
+==========================================================================
+
+Two answers were given; the second corrects the first.
+
+First answer (assistant, ESTIMATE): 1,000 to 2,500 lines of C, with the
+escape-sequence parser (500 to 1,500 lines) as the largest piece.  That
+figure was for imitating a VT100 or xterm.
+
+Author's correction: "what stream parser?  50 lines max."  He is right
+for a terminal type of one's own design, as the June 18 thread had
+already recommended.  The parser is a single switch of about 50 lines:
+
+  - printable byte: poke it at the cursor and advance;
+  - CR, LF, BS, TAB, BEL: one line each; LF on the bottom row does a
+    memmove to scroll;
+  - absolute cursor: one command with two parameter bytes, VT52 style
+    (ESC = row col; offset by 32 to avoid NUL).  This is the only state
+    the parser carries;
+  - clear screen, clear to end of line: one byte each;
+  - set foreground, set background: one command with one parameter byte
+    each.
+
+This is what the C64's own CHROUT does: every control code is a single
+byte.  A terminfo entry of about 30 lines then describes those codes,
+and every curses and termcap program (vi, less, readline, anything linked
+with ncurses) works unchanged.
+
+Revised total on a Unix host (ESTIMATE): about 300 lines.
+  - pty setup, fork, window-size changes:      100-200
+  - the parser:                                about 50
+  - keyboard events to bytes:                  100-200
+  - the terminfo entry:                        about 30
+On Linux, BSD or macOS the host kernel's pty already contains the line
+discipline (erase, kill, echo, signals, raw and cooked modes); openpty
+hands it over, so none of it is written.
+
+The one gap: programs that ignore terminfo and print ANSI escapes
+directly (git, grep --color).  They would show garbage on a terminal of
+this type unless colour is turned off for them.  Covering them is the
+only reason to write the larger ANSI parser (500 to 1,500 lines), and it
+could be an optional second mode.
+
+==========================================================================
+8.  V7 HISTORY: PARSERS AND LINE DISCIPLINES
+==========================================================================
+
+No escape-sequence parser in V7 (1979):
+  - The terminal was hardware (a Teletype, VT52, ADM-3A, or from 1978 a
+    VT100) that did its own interpreting.  The kernel's tty driver passed
+    bytes through and knew nothing of what the terminal did with them.
+  - The driver knew only mechanical facts: delay settings for newline,
+    carriage return, tab and form feed so that printing terminals could
+    keep up, tab expansion, and case mapping for upper-case-only
+    terminals.
+  - V7 had no termcap and no curses (FROM MEMORY).  Both came from
+    Berkeley with vi (Bill Joy, 1978-79) and shipped on the BSD tapes.
+    V7's editor was ed, which needs no cursor addressing.
+  - ANSI X3.64 was published in 1979, the same year as V7 (FROM MEMORY).
+  - A parser in the operating system became necessary only when the
+    screen became part of the computer: workstation and PC consoles in the
+    1980s (Sun's console, Xenix, DOS's ANSI.SYS in 1983, later the Minix,
+    386BSD and Linux consoles).  (FROM MEMORY.)
+  - So a 50-line parser for one's own codes is more than V7 ever carried,
+    and it sits where V7 would have put it: in the terminal, not the tty.
+
+V7 DID have line disciplines (checked in the V7 tree):
+  - usr/include/sys/conf.h declares "struct linesw", commented "tty line
+    control switch", with entries l_open, l_close, l_read, l_write,
+    l_ioctl, l_rint, l_rend, l_meta, l_start, l_modem.
+  - TIOCGETD and TIOCSETD (sgtty.h and sys/tty.h) read and change which
+    row of the table a tty uses.
+  - usr/src/libc/gen/pkon.c calls ioctl(fd, TIOCSETD, ...) to put a line
+    into the packet driver (the error-checked link protocol written for
+    uucp).
+  - usr/sys/conf/mkconf.c emits the table: row 0 is
+    "ttyopen, nulldev, ttread, ttwrite, nodev, ttyinput, ttstart" (the
+    ordinary tty code); row 1 is the packet driver (pkopen, pkclose,
+    pkread, pkwrite, pkioctl, pkrint, pkxint), present only when
+    configured.
+  - An earlier answer in the discussion said "V7 had no line
+    disciplines" by running the two ideas together; this section is the
+    correction.  V7 had no escape-sequence parser, but it did have the
+    replaceable discipline layer.
+
+In the author's terms: the discipline is the replaceable layer between the
+device driver and read/write, and the screen-poking code sits below it as
+the console device's output routine.
+
+==========================================================================
+9.  MEASURED LINE COUNTS (RAW LINES)
+==========================================================================
+
+V7 kernel, usr/sys of the Seventh Edition:
+
+  dev/tty.c      728   the ordinary line discipline and generic tty calls
+  sys/prim.c     326   the character queues (clists) it runs on
+  h/tty.h        162   tty structure, mode bits, ioctl numbers
+  dev/partab.c    21   parity and character-class table
+  dev/kl.c       201   the console serial-line driver underneath
+  dev/pk0.c      683 \
+  dev/pk1.c      265  |  the packet discipline, 1,375 lines together
+  dev/pk2.c      265  |  (nearly twice the ordinary one)
+  dev/pk3.c      162 /
+  dev/dh.c       398   a multiplexer driver, for scale
+  dev/sys.c       38
+
+Together: the discipline is 728 lines; with its queues, header and table
+about 1,240; with the console driver about 1,440.
+
+Inside tty.c (approximate, from the function boundaries):
+  canon      about 70 lines   erase, kill, EOF, escapes, building the line
+  ttyinput   about 70 lines   receive interrupt: signals, echo, flow
+                              control, queueing
+  ttyoutput  about 130 lines  tabs, newline mapping, case mapping,
+                              delays (much of it delay arithmetic for
+                              mechanical terminals)
+  ttread, ttwrite, ttstart    about 60 lines together
+  The rest: ttyopen, ttychars, ttyclose, stty, gtty, ioctl and
+  ttioccomm (which does the linesw switch), flushtty, wflushtty,
+  ttyrend, ttyblock, ttrstrt.
+
+pty drivers (V7 has none):
+  4.1cBSD  sys/sys/tty_pty.c   454 lines
+  4.2BSD   sys/sys/tty_pty.c   458 lines
+  V8       cmd/inet/etc/pt.c   111 lines (a different thing: a small
+                               helper, not the BSD pty driver)
+
+Estimate for a machine with its own kernel (ESTIMATE): about 1,300 lines.
+That is V7's 1,240 with a 50-line poke routine in place of kl.c and the
+output delays dropped.  A pty pair driver is on top of it (about 450
+lines if modelled on the BSD driver).  The assistant's earlier guess of
+about a thousand lines for tty.c was high.
+
+==========================================================================
+10.  PTY VERSUS TTY
+==========================================================================
+
+A pty is a tty whose "hardware" is another program.
+
+  tty   Line discipline on top, a device driver underneath: a serial
+        port, or the machine's own console.  Bytes the program writes go
+        through the discipline to the hardware; keystrokes come back up
+        the same way.
+  pty   A PAIR of devices.  The slave end is a tty in every respect a
+        program can test: isatty is true, stty modes work, and the same
+        line discipline does erase, kill, echo and signals.  But under
+        the discipline there is no hardware: the bytes come out of the
+        master end, where another process reads them, and whatever that
+        process writes to the master arrives at the slave as if typed.
+        The process holding the master plays the terminal: xterm, sshd,
+        tmux, script.
+
+The discipline is shared; only what sits under it differs.
+
+For the two cases:
+  - Console program on a Unix host: it is an ordinary user process, so it
+    must hold a pty master.  It reads the child's output there, runs it
+    through the 50-line parser into pokes, and writes keystrokes back.
+  - Own kernel on own machine: the screen is a real device, so it is a
+    plain tty with the poke routine as its output driver.  A pty is
+    needed only for more than one terminal on the screen (windows) or for
+    logins over the network.
+
+V7 had no pty because every terminal was a real serial line; ptys arrived
+with networking and windows.
+
+==========================================================================
+11.  CONSOLE SWITCHING ON PDP64: POINT THE DISPLAY AT ANOTHER REGION
+==========================================================================
+
+Question: in pdp64 would it make sense for switching to flip the display
+to a different memory region per console?  Answer: yes.  It is how the
+C64 moves its screen ($D018 and the VIC bank select) and how Linux
+virtual consoles work.
+
+  - Each console is a region of memory: its cell grid, colour data,
+    cursor and mode settings.
+  - Each console is its own tty, with its own line discipline state; its
+    output routine pokes its own region whether or not it is on screen.
+    Background consoles keep running and lose nothing.
+  - Switching is one pointer write: the display is told to scan out a
+    different region, and keyboard input is routed to that console's tty.
+    Nothing is copied or redrawn.
+  - Strictly this is console switching, not pty switching: no pty is
+    involved, because each console is a real tty whose device is a
+    memory region.
+  - With the MMU, each process sees "the screen" at the same virtual
+    address, its page register pointing at its own console's physical
+    memory (the per-process PAR6 mapping of the August 29 thread).
+
+Three things need more than the pointer flip:
+  1. Device registers: display mode, palette, sprite and scroll registers
+     are one physical set.  Each console needs a saved copy loaded on
+     switch, or the display reads them from a per-console descriptor.
+  2. Raster interrupts: only the visible console has a real beam.  A
+     background graphics program gets a virtual beam or is paused.
+  3. Sound (section 12).
+
+Speed (the author: "should make tty switching extremely fast"):
+  - The switch is a few instructions and costs the same however much is
+    on the screen.
+  - The pointer should be latched at vertical blank so the frame does not
+    tear: the new console appears within one frame, at most 16.7 ms at
+    60 Hz or 20 ms at 50 Hz.
+  - There is no redraw, since the background console's memory was kept
+    current.  (A Linux console switch repaints a text screen from its
+    saved buffer, and a switch into or out of graphics can involve a
+    visible mode change.)
+  - With a per-console descriptor the switch stays one pointer; with
+    copied registers it is a short copy, still well inside one frame.
+  - The one case that cannot be instant: two consoles wanting different
+    video timings (50 Hz legacy against 60 Hz).  The monitor must
+    resynchronise, and that delay is the monitor's.
+  - Because the display only follows a pointer, the same mechanism
+    extends to showing several regions at once, which gives windows
+    without a pty.
+
+==========================================================================
+12.  SPEAKER OUT AND MICROPHONE IN, UNDER CONSOLE SWITCHING
+==========================================================================
+
+The rule is the same as for screen and keyboard: output from every
+console is always accepted; input goes to the console in focus.  Sound
+differs from video in three ways.
+
+  - It can be mixed: only one console owns the screen, but several can be
+    heard at once, so "which one is on" is a policy, not a necessity.
+  - It is a stream in time: a background screen stays correct because its
+    memory is current, but a background sound source must keep running
+    in time while muted, or the music is in the wrong place when you
+    switch back.
+  - A hard cut is audible: switching at an arbitrary sample clicks, so
+    the change is a gain ramp of a few milliseconds.
+
+Speaker out
+  - Each console has its own sound state, the audio twin of its display
+    descriptor (its voices' registers or a sample buffer).
+  - A mixer sums the consoles with a per-console gain.  The switch
+    changes gains, ramped across the same frame as the picture.
+  - Each console chooses its background behaviour: silent (the default
+    for most programs), keep playing (a music player), or play quietly.
+  - Muting is done at the mixer, so the background program's sound keeps
+    advancing.
+  - Synthesiser voices have real hardware state (oscillator phase,
+    envelope position), so a muted console still occupies its voices.
+    They are better handled as a pool handed out to consoles, as sprites
+    are, than as one chip saved and restored on each switch.
+
+Microphone in
+  - Default: the mic goes with the keyboard, to the console in front.
+  - A background console reading the mic gets silence, not an error and
+    not a stall, so a recording keeps a continuous timeline.
+  - A hardware indicator (or a marker the display draws over every
+    console) shows whenever any console is receiving the mic.
+
+The author's refinement: a call must not be dropped by switching away,
+and the USER should be able to specify whether the mic keeps focus.  The
+mic is therefore an assignment the user controls, in three states:
+  - follow focus (the default);
+  - pinned to a console, which keeps the mic when you switch away (the
+    call case);
+  - off.
+The same pin applies to the speaker side, so the call's audio keeps
+playing while you work in another console.  Three safeguards:
+  - the user sets the pin, not the program.  A program may ask, but the
+    decision goes through something it cannot fake: a key chord handled
+    by the console switcher itself, the layer that handles the
+    console-switch keys;
+  - the indicator is visible from every console, showing that the mic is
+    live and who has it, drawn by a layer no program can cover;
+  - mute works from anywhere: one chord, handled by the switcher, cuts
+    the mic whichever console is in front.
+What the foreground console gets while the mic is pinned elsewhere:
+silence by default; sharing is a second explicit user choice.
+
+The author's mux option ("multiple listeners, one mic"): the assignment
+is a SET of consoles, not one owner; the three states are policies over
+the set (follow focus: the set is whoever is in front; pinned: a console
+stays in the set when it leaves the front; off: the set is empty).
+  - The mic is one ring buffer that the hardware writes, mapped read-only
+    into every console in the set.  No copying; each listener keeps its
+    own read position.
+  - No listener can stall another: one that falls behind loses samples;
+    the mic never waits.
+  - Revoking a console is a page-table change: its mapping is pointed at
+    a page of silence, so the program keeps reading and its timeline
+    stays continuous.
+  - There is still one physical microphone.  Analogue gain and sample
+    rate are single values: the system owns one fixed rate and gain, and
+    each listener does its own scaling and rate conversion.
+  - The shared buffer carries raw samples; processing (echo
+    cancellation, noise suppression) is each listener's business, since a
+    call wants it and a recorder wants the raw signal.
+  - The user controls who is in the set, and the always-visible
+    indicator shows that the mic is live and to how many consoles.
+
+Where speaker and mic meet: a program on a call needs the final mixed
+output as a reference for echo cancellation.  The mixer should offer a
+read-only tap of what is going to the speaker, under the same grant as
+the mic, since it reveals what other consoles are playing.
+
+==========================================================================
+13.  DRIVING THIS TERMINAL FROM A PDP-11
+==========================================================================
+
+Answer: yes, in two ways.  V7 already has the software for both.  The
+limit is the PDP-11's 64 KB address space, not its speed.
+
+As a terminal on a serial line
+  - The PDP-11 writes the byte stream of about a dozen control codes down
+    an ordinary serial line; the console program interprets it.
+  - V7's tty.c and its serial driver work unchanged.  From 2BSD on a
+    termcap entry makes vi and the rest work.
+  - It can run today against a simulated PDP-11: simh's serial line
+    connects to the console program in place of a pty.
+  - The cost: the PDP-11 side gets no peek and poke, only the stream,
+    unless a "read cell" command is added to the protocol.
+
+As a memory-mapped device on the PDP-11's bus
+  - This is the August 29 mashup, and the later ideas fit its memory
+    management.
+  - The console driver: V7's 201-line kl.c is replaced by the 50-line
+    poke routine, under the same 728-line tty.c.
+  - Console switching: the PDP-11's page registers already point 8 KB
+    pages of the virtual address space at arbitrary physical memory, so
+    each process seeing its own console at a fixed address is one
+    register per process.
+  - Sound and the mic buffer are mapped the same way, with the mixing
+    done by the device, since a PDP-11 cannot sum sample streams in
+    software at audio rates.
+
+The squeeze:
+  - A classic 40x25 grid with one byte per cell plus colour is 2 KB.
+  - The rich cell (a codepoint and two 32-bit colours, about 12 bytes)
+    makes 80x25 about 24 KB, three of a process's eight pages.
+  - Every mapping costs an eighth of the address space; on models with
+    separate instruction and data space it comes out of data space only.
+  - The answer is the rule from the August 29 thread: large structures
+    are reached through a small window (an index register and a data
+    port, or one sliding 8 KB page), never mapped whole.  The grid lives
+    in physical memory beyond the 64 KB and a program maps the part it is
+    working on.
+
+==========================================================================
+14.  STATUS OF EACH POINT
+==========================================================================
+
+AUTHOR statements and decisions (details tbd where marked):
+  - The terminal is "like the old C64, each cell individually
+    addressable"; the store is authoritative, peek/poke is the internal
+    interface, 9p is a facade over it (June 18 thread; standing design).
+  - The 9p facade is NOT a replacement for the pty (June 18 thread).
+  - The stream parser for the terminal's own codes is "50 lines max"
+    (this discussion, correcting the assistant's estimate).  The
+    optional second mode for ANSI escapes: details tbd.
+  - Console switching by pointing the display at another memory region:
+    accepted ("should make tty switching extremely fast").  Per-console
+    descriptor against copied registers, and the virtual raster for
+    background consoles: details tbd.
+  - Microphone: the user specifies whether it keeps focus when consoles
+    are switched (follow focus / pinned / off).  Details tbd: how the
+    switcher chord works, how the indicator is drawn.
+  - Microphone mux, several listening consoles from one mic: accepted
+    ("good, we're making progress").  Details tbd: the grant mechanism,
+    the ring-buffer layout, the fixed rate and gain.
+  - The PDP-11 can drive the terminal, over a serial line or as a
+    memory-mapped device (details tbd).
+
+PROPOSALS and ESTIMATES (the assistant's, not decided):
+  - the three-way mic policy's default being "follow focus", and silence
+    for the foreground console while the mic is pinned elsewhere;
+  - the audio mixer with per-console gain, ramp and background modes, and
+    the voice pool;
+  - the read-only tap of the mixed output for echo cancellation;
+  - every line-count estimate marked ESTIMATE (the 300-line Unix shim,
+    the 1,300-line own-kernel figure, the ncurses size and the 10 to 30
+    percent application saving);
+  - the 8 KB window arrangement for the rich cell on a PDP-11.
+
+MEASURED (read from the V7 and BSD source on disk): everything in
+section 9 except the two "estimate" paragraphs; the contents of
+conf.h, sgtty.h, pkon.c and mkconf.c cited in section 8.
+
+FROM MEMORY, not checked: the dates and origins in section 8 (vi,
+termcap, curses, ANSI X3.64, ANSI.SYS, the Sun console); the C64
+register addresses and sizes in sections 1 and 2.
+
+==========================================================================
+15.  OPEN QUESTIONS THE DISCUSSION LEFT
+==========================================================================
+
+  1. What do docs/pdp64-system-design.md, docs/c64-devices-from-chat.md
+     and the other documents already say about the console, the display
+     descriptor, audio and the microphone?  This discussion did not read
+     them; the results here should be reconciled with them, and any that
+     disagree should be fixed in the documents (see the repository's
+     rule on fixing other documents found wrong).
+  2. One physical set of display registers loaded on switch, or a
+     per-console descriptor the display reads?  The second keeps the
+     switch to one pointer.
+  3. How does a background console see the raster interrupt: a virtual
+     beam, or paused?  Compare the "virtual raster" decision of the
+     August 29 review rounds, which makes the beam a counter and not the
+     HDMI beam.
+  4. Is the ANSI parser (500 to 1,500 lines) wanted as an optional second
+     mode, for programs that print escapes directly?
+  5. Where does the console switcher sit (the layer that owns the
+     switch keys, the mic pin chord, the mute chord and the indicator),
+     and what must the hardware guarantee so that no program can draw
+     over the indicator?
+  6. How are the voices of the sound hardware shared among consoles: a
+     pool, or fixed per console?
+  7. A "read cell" command for the serial-line case, so that a PDP-11
+     program gets some of the peek.
+  8. The windows case: a display that scans several regions at once,
+     with a compositor, against one region at a time.
+
+==========================================================================
+Licence of this document: CC BY 4.0 (a freely redistributable document,
+not sold), unless it is made part of a software release, in which case it
+takes that release's licence.
+==========================================================================
