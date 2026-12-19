@@ -17,7 +17,7 @@ The pdp64's earlier iterations, r20 and pdp64/16, are in the git tags `pre-singl
 | [`manual/`](manual/00-index.md) | current | the manual of the pdp64, generated from `manual-src/`; the body holds decided material (the proposals, deferred items, open items and the history are in [`design/`](design/README.md)); chapter 9 and the [dictionary](manual/dictionary/index.md) are the instruction reference |
 | [`manual-src/`](manual-src/README.md) | current | the hand-written source of the manual (generated pages are never edited) |
 | [`design/`](design/README.md) | current | the design notes outside the manual: open items, proposed, deferred, decisions pending, the evolution of the design (their sources are in `design/src/`; they become Volume II of the book when buildabook has volumes) |
-| [`annex/`](annex/README.md) | current | the sources of the annex, a second volume: for each decision, the patterns it enables and the failures it avoids, with the code before and after (not part of the manual; not yet built) |
+| [`annex/`](annex/README.md) | current | the annex, a second volume (sources in `annex/src/`): for each decision, the patterns it enables and the failures it avoids, with the code before and after (not part of the manual; not yet built) |
 | [`history.md`](history.md) | current | how the design came to be: each concept, what it is, when and why it came in or left, the questions circled, and the DEC and Commodore connection |
 | [`principles.md`](principles.md) | current | the principles every decision is judged by, and their order |
 | [`decisions-and-status.md`](decisions-and-status.md) | current | the ledger: every decision, what is done, left to do, rejected, in the air; the briefing of the open questions |

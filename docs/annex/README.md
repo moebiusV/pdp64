@@ -1,8 +1,10 @@
 # The annex: the patterns each decision enables and the failures it avoids
 
+<!-- {% raw %} -->
+
 [← pdp64 index](../../README.md)
 
-This directory is the source of a second volume, the **annex** to the manual of the pdp64. It is not part of the manual. It will be built as a volume of its own, with buildabook's Volume feature, and its numbers will be computed in the same way as the manual's.
+This directory holds a second volume, the **annex** to the manual of the pdp64. It is not part of the manual. It will be built as a volume of its own, with buildabook's Volume feature, and its numbers will be computed in the same way as the manual's.
 
 ## What the annex is, and how it differs from the manual
 
@@ -65,12 +67,13 @@ Sections and entries are numbered by buildabook, never by hand: **write names, n
 | a citation of an entry of the annex | `{{r:annex-sequential-consistency}}` |
 | a citation of a statement of the manual | `{{r:memory-is-sequentially-consistent}}` (the name of the statement in `docs/manual-src`) |
 
-A name is `[a-z0-9][a-z0-9-]*` and unique. An entry's name starts with `annex-` so that it cannot collide with a name of the manual. **The token syntax will be updated when the new version of buildabook lands** (with the Volume feature, a citation that crosses from one volume to the other will need its own form; the owner's request named the tokens `{{st:name}}` for a statement and `{{h:name}}` for a heading, which `docs/manual-src/README.md` does not define yet, so for now every citation is `{{r:name}}`). Until then these files are not read by any generator: `tools/mkmanual.py` does not look in this directory.
+A name is `[a-z0-9][a-z0-9-]*` and unique. An entry's name starts with `annex-` so that it cannot collide with a name of the manual. **The token syntax will be updated when the new version of buildabook lands** (with the Volume feature, a citation that crosses from one volume to the other will need its own form; the owner's request named the tokens `{{st:name}}` for a statement and `{{h:name}}` for a heading, which `docs/manual-src/README.md` does not define yet, so for now every citation is `{{r:name}}`). Until then `tools/mkmanual.py` writes the readable copy of each entry here from its source in `src/`: **edit `src/`, never the copies**, and run it again.
 
 ## What is in this directory
 
 * `00-template.md`: the template.
-* `01-...md` to `14-...md`: the pilot entries.
+* `src/01-...md` to `src/15-...md`: the sources of the entries.
+* `01-...md` to `15-...md`: the generated copies, with numbers and links in place of the tokens.
 * `snippets/`: the assembler of the entries (`*.S`, assembled with `build/as64`; `foreign/` holds the code of other machines, with the toolchain and the source of each in `PILOT-NOTES.md`).
 * `PILOT-NOTES.md`: sources, what could not be verified, the estimate for the whole annex.
 
@@ -80,3 +83,5 @@ To assemble a pdp64 snippet from the top of the repository:
     build/as64 -o /tmp/NAME.o /tmp/NAME.s
     build/ld64 -o /tmp/NAME.x /tmp/NAME.o
     build/sim64 [-K] /tmp/NAME.x ; echo $?        (0 is success, for the snippets that run)
+
+<!-- {% endraw %} -->

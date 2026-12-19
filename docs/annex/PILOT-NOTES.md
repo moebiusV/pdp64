@@ -1,5 +1,7 @@
 # Pilot notes (for the owner; not part of the annex volume)
 
+<!-- {% raw %} -->
+
 The pilot is 14 entries, `01-` to `14-`, with the template (`00-template.md`) and the README. Nothing outside `docs/annex/` was touched; no generator and no git command was run; scratch files went to the session's scratchpad. These notes may name errata and register rows; the entries do not.
 
 ## 1. The entries, the sources, and what each cannot claim
@@ -77,3 +79,5 @@ The time per entry is my estimate from this pilot, where I spent most of the eff
 ## 4. Entry 15 (granule colours)
 
 Sources read: `../openbsd-src/lib/libc/stdlib/malloc.c` (`$OpenBSD: malloc.c,v 1.303 2026/11/13 07:13:50 otto Exp $`): `malloc_bytes`, `free_bytes`, `find_chunknum` (the "double free" test is the bitmap bit), `MALLOC_DELAYED_CHUNK_MASK`, `chunk_canaries`, junk fill; and the semantics in the phase A decisions note. Snippets: `colour-slab-before.S` (my rewrite in pdp64 assembler of the slab chunk, shortened, adapted from that file, not verbatim), `colour-slab-after.S`, `colour-slab-use.S`, `colour-neighbours.S` (mine). All four assemble with `build/as64` (plain and relaxed). **None was run**: the executor does not implement the colour words yet (they trap as unimplemented), so the sequence in the text (colours 2 and 3, the overflow, the stale pointer, the double free) is the specified behaviour, worked by hand, not an observed one. Counts in the entry are from the assembled code and `encdis -a -r`: before 15 and 16 instructions (alloc, free paths), 90 bytes; after 27 and 26, 184 bytes. Left out for lack of a source read here: any statement about Arm MTE, SPARC ADI or other machines' tagging. Not checked: the slab routines' logic beyond reading (no run); the first-use page set-up (colour 15 on the whole page, zero first words) is not shown.
+
+<!-- {% endraw %} -->

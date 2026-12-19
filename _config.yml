@@ -1,6 +1,8 @@
 # GitHub Pages / Jekyll.  Files that another tool fills in are not pages and must not go through Liquid.
 exclude:
   - tools/codegen/doc_template.md
+  # sources whose tokens are resolved into the generated pages
+  - docs/annex/src
 theme: jekyll-theme-cayman
 show_downloads: false
 markdown: kramdown
