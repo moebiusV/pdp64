@@ -719,7 +719,7 @@
 - Status: IN THE AIR — a question and an expectation about wrapping Markdown for Pages (latest 2026-11-06 \[R353\])
 - Decided: no standing decision (only potential decisions)
 - Rationale and precedent: none stated in the sources
-- Evidence: the referent is the Jekyll and Liquid wrapping of Markdown for GitHub Pages in the same session (\[R353\] is followed by "the md files that buildabook processes are NOT meant to be processed by liquid" \[R354\]); docs/roadmap.md:1 and :117 carry a \`{% raw %}\` wrapper; the author's words about pdp64 and papers are an expectation ("I'd expect not much"), not a decision
+- Evidence: the referent is the Jekyll and Liquid wrapping of Markdown for GitHub Pages in the same session (\[R353\] is followed by "the md files that buildabook processes are NOT meant to be processed by liquid" \[R354\]); docs/roadmap.md:1 and :117 carry a Liquid raw wrapper; the author's words about pdp64 and papers are an expectation ("I'd expect not much"), not a decision
 - Left: whether pdp64 needs more wrapping than the raw comment of docs/roadmap.md, in the author's words
 
 ### A test suite that conforming implementations must pass
