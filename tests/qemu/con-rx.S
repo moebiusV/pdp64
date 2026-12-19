@@ -1,4 +1,4 @@
-; System v1 console: receive (one character polled, the rest of the line by interrupts at level 4, vector 33), echo by polling, then transmit by interrupts (vector 34).
+; System v1 console: receive (one character polled, the rest of the line by interrupts at level 4, vector 128), echo by polling, then transmit by interrupts (vector 129).
 #include "pdp64-consts.h"
 	.text
 	.globl	_start
@@ -58,9 +58,9 @@ h_tx:	mov.s8	(r10)+, r9
 	.data
 	.align	8
 vtab:
-	.space	264
+	.space	128 * 8
 	.quad	h_rx
 	.quad	h_tx
-	.space	3816
+	.space	(512 - 130) * 8
 msg2:	.ascii	"tx-irq\n\0"
 buf:	.space	64

@@ -125,7 +125,7 @@ h_timer:	mfps	r12
 	.data
 	.align	8
 vtab:
-	.space	256
+	.space	VECTOR_TIMER * 8
 	.quad	h_timer
-	.space	3832
+	.space	(511 - VECTOR_TIMER) * 8
 

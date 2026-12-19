@@ -209,14 +209,11 @@ h_intc:	mov	$VECTOR_PCIE_INTC, r8
 	.data
 	.align	8
 vtab:
-	.space	256
-	.quad	0			; 32: timer
-	.quad	0			; 33: console in
-	.quad	0			; 34: console out
-	.quad	0			; 35: pin A
-	.quad	0			; 36: pin B
-	.quad	h_intc			; 37: pin C
-	.space	3792
+	.space	160 * 8
+	.quad	0			; 160: pin A
+	.quad	0			; 161: pin B
+	.quad	h_intc			; 162: pin C
+	.space	(512 - 163) * 8
 	.align	4096
 dirp:	.space	4096
 leafp:	.space	4096

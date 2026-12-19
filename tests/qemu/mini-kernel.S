@@ -160,9 +160,9 @@ vtab:
 	.quad	h_pf
 	.quad	h_pf
 	.quad	h_pf
-	.space	184
+	.space	(VECTOR_TIMER - 9) * 8
 	.quad	h_timer
-	.space	1784
+	.space	(255 - VECTOR_TIMER) * 8
 	.quad	h_exit
 	.quad	h_write
 	.space	2032

@@ -482,7 +482,7 @@ Its other findings:
 |---|---|
 | Buffers shared with devices must be uncached, which is slow | confirmed (manual 2.5.2); the cost is the audit's estimate |
 | A read from a device that has gone must fault precisely, which can stall a core for tens of milliseconds | the rule is there (2.4.9, chosen on purpose); the delay is not measured |
-| An interrupt's level is said to be its vector divided by 32, yet the timer is vector 32 at level 6 | confirmed: annex 08 against 6.3.7 and the system grammar. **Fixed** (errata 246: the timer is now vector 192); QEMU is not yet updated |
+| An interrupt's level is said to be its vector divided by 32, yet the timer is vector 32 at level 6 | confirmed: annex 08 against 6.3.7 and the system grammar. **Fixed** (errata 246 and 247: the timer is now vector 192, on the simulator and on QEMU) |
 | Programs have no clock of their own | confirmed, and intended (annex 07); calling it useless is the audit's judgement |
 | Software, not hardware, keeps the accessed and dirty bits of pages | confirmed (6.9.1); intended |
 | The hypervisor's one "something changed" word makes every core drop guest translations | the mechanism is as described (6.17.26); the cost is not measured |

@@ -385,9 +385,9 @@ vtab:
 	.space	88			; 2 to 12
 	.quad	fail_bus		; 13: bus fault
 	.space	144			; 14 to 31
-	.space	56			; 32 to 38: the timer, the console, the four pins of the host bridge
-	.quad	h_iommu			; 39: the unit
-	.space	3776
+	.space	(164 - 32) * 8		; 32 to 163: the interrupts before the unit's
+	.quad	h_iommu			; 164: the unit
+	.space	(512 - 165) * 8
 	.align	4096
 dirpage:	.space	4096
 leafpage:	.space	4096
