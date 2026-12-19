@@ -26,7 +26,7 @@ Sibling directories of this repository; paths are relative to its root and every
 | QEMU source | `../qemu-src` | `git clone --depth 1 --branch v11.1.2 https://gitlab.com/qemu-project/qemu.git ../qemu-src`; the target is installed into it by `qemu-pdp64/build.sh` |
 | LLVM source | `../llvm-project` | `llvmorg-21.1.8`; never committed |
 
-Rules the author set: `pdp64` goes to `origin main`, pcc to its own remote; never rewrite pushed history; one commit per feature; the commit message ends with the co-author trailer used throughout the history (see `git log`). Not in git, and rebuildable or re-fetchable: the corpora, the cross compilers, the QEMU and LLVM trees and their build trees, and the kernel source trees used by the surveys.
+Rules the author set: `pdp64` goes to `origin main`, pcc to its own remote; never rewrite pushed history; one commit per feature; the history carries no co-author trailers (a local commit-msg hook removes them). Not in git, and rebuildable or re-fetchable: the corpora, the cross compilers, the QEMU and LLVM trees and their build trees, and the kernel source trees used by the surveys.
 
 ## 3. Rebuilding, in order
 
@@ -56,7 +56,7 @@ After that: OpenBSD reachable over ssh (the roadmap is [`docs/roadmap.md`](docs/
 | piece | state |
 |---|---|
 | grammar, `as64`, `ld64` (with relaxation and the new section `__bug_table`), `sim64` | working on the new encoding; `as64` writes the check instructions and a record of the table of check sites (Linux's `struct bug_entry`, 12 bytes, relative pointers) for each; `ld64` puts the table read-only after `.text` and defines `__start___bug_table` and `__stop___bug_table`; the atomics are implemented; some cryptographic words, `utf8dec`, `utf8enc` and `mval` are not |
-| pcc back end | working on the branch `chk-builtins`; emits the check instructions with `-xchecks`; the suite passes (93 programs under three flag sets) |
+| pcc back end | working on the branch `chk-builtins`; emits the check instructions with `-xchecks`; last recorded as 93 passes under three flag sets, which is not the full matrix of `tools/pdp64test-all.sh` (nine flag sets); not re-run |
 | QEMU | executes the new encoding and the check instructions (vector 16); the machine tests pass (56 run, 0 failed, 4 skipped) |
 | LLVM | code generator working (stages 1 to 2b, `llvm-pdp64/check.sh`: 61 `.ll` tests, 88 vector programs); the machine-code layer of the old encoding is frozen in `llvm-pdp64/target/frozen-M1/`; no integrated assembler |
 | vector, GEMM and accelerator operations | **decided to be added** (errata 157): the `vec` block with hidden vector registers and the operations of `docs/encoding-work/vec-isa.md`; the tile and the whole-GEMM instruction are kept under study; the decision aids are `vec-cost-benefit.md` (the table), `vec-forms.md`, `gemm-forms.md`, `vec-gates.md` (the gate counts: the yes and likely operations add 195,000 to 280,000 gates to a scalar core of 220,000 to 310,000, counted with yosys by `tools/gates`); in the grammar, `as64`, `sim64`, QEMU and LLVM (365 words); the 2D block `vec2`/`vskip` is in (errata 176); the tile and the whole-GEMM forms were removed in wave 1 (errata 170); pcc has no vectorizer |

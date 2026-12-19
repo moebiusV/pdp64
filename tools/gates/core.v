@@ -40,7 +40,7 @@ module shift64(input [63:0] a, input [5:0] n, input [2:0] op, output reg [63:0] 
     0: y = a << n;
     1: y = a >> n;
     2: y = $signed(a) >>> n;
-    3: y = dbl[63:0] >> n;
+    3: y = dbl >> n;
     4: y = {{32{a[31]}}, a[31:0]} >> n;
     default: y = a;
   endcase
@@ -100,7 +100,7 @@ endmodule
 // the load alignment and the store merge of 64 bits: a rotate of 8 bytes by a byte count, and the byte-lane merge
 module ldalign(input [63:0] m, input [2:0] off, input [1:0] sz, input sgn, output reg [63:0] y);
   wire [127:0] dbl = {m, m};
-  wire [63:0] sh = dbl[63:0] >> (8 * off);
+  wire [63:0] sh = dbl >> (8 * off);
   always @* case (sz) 0: y = sgn ? {{56{sh[7]}}, sh[7:0]} : {56'b0, sh[7:0]}; 1: y = sgn ? {{48{sh[15]}}, sh[15:0]} : {48'b0, sh[15:0]};
     2: y = sgn ? {{32{sh[31]}}, sh[31:0]} : {32'b0, sh[31:0]}; default: y = sh; endcase
 endmodule

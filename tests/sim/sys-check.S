@@ -16,6 +16,7 @@ next1:
 	cbne r8, $(VECTOR_CHECK), F1
 	lea	c1, r11
 	cbne r6, r11, F2
+	cbne r7, r11, F5
 	mov	$0, r6
 	mov	$0, r8
 	mov	$0, r3
@@ -26,6 +27,7 @@ next2:
 	cbne r8, $(VECTOR_CHECK), F3
 	lea	c2, r11
 	cbne r6, r11, F4
+	cbne r7, r11, F6
 	mov	$0, r0
 	halt
 F1:	mov	$1, r0
@@ -36,10 +38,15 @@ F3:	mov	$3, r0
 	halt
 F4:	mov	$4, r0
 	halt
+F5:	mov	$5, r0
+	halt
+F6:	mov	$6, r0
+	halt
 	.even
 check_handler:
 	mfsr	r6, epc
 	mfsr	r8, ecause
+	mfsr	r7, eva
 	mtsr	epc, r10
 	rti	$RTIMASK_ALL
 	.data

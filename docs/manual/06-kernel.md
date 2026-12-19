@@ -61,7 +61,7 @@ The status word has no bit for the **user-memory guard** (the rule that the kern
 
 **6.2.2** The status word holds the trace bit in bit 4, the interrupt priority in bits 5 to 7, the current mode in bits 8 and 9, and the previous mode in bits 10 and 11; bits 0 to 3 and the other bits are reserved and read as zero. The pdp64 has no condition codes.
 
-**6.2.3** `MTPS` is privileged: outside kernel mode it aborts with the privileged-instruction vector, because user mode has no status bit it may write; in kernel mode it writes every writable bit. `MFPS` is not privileged and returns the status word, with bits 0 to 3 zero. `SPL $n` is kernel-only.
+**6.2.3** `MTPS` is privileged: outside kernel mode it aborts with the privileged-instruction vector, because the status word is the kernel's to write (user code is to set the one bit `DIT`, 9.3.7, by a means of its own, details tbd); in kernel mode it writes every writable bit. `MFPS` is not privileged and returns the status word, with bits 0 to 3 zero. `SPL $n` is kernel-only.
 
 **6.2.4** The stack pointer `R14` and the direct-page register `DP` each have one copy per mode; the mode selects which one an instruction names.
 
@@ -299,7 +299,7 @@ The physical address is 40 to 64 bits (6.6.2), so the entry has a form for a phy
 
 **6.7.2** A non-leaf entry has `V` set and `R`, `W` and `X` clear and points to the next table; a leaf at level 2 maps 1 GB, at level 1 maps 2 MB and at level 0 maps 4 KB, and where the levels exist a leaf at level 3 maps 512 GB and at level 4 maps 256 TB.
 
-**6.7.3** A user-mode access needs `U`; kernel mode may read and write user pages but may not execute them; `W` without `R` is reserved.
+**6.7.3** A user-mode access needs `U`; kernel mode may not execute a user page, and reads and writes its data only by the `.U` moves (6.11.1); `W` without `R` is reserved.
 
 **6.7.4** The memory type of a page is one of normal cached (0), normal uncached (1), device weakly ordered (2) and device strongly ordered (3); the larger the code, the stricter the type.
 
@@ -571,7 +571,7 @@ return_to_user(p):
     MTSR USP, p.usp                       # the user's own stack pointer; R14 is the kernel's
     restore the user registers from p's trap frame
     POPX                                  # EPC and EPSW from p's trap frame
-    RTI $RTIMASK_CALLEE                   # user mode, user PC (the frame restore wrote the registers the user keeps; the hardware clears the rest)
+    RTI $RTIMASK_ALL                      # user mode, user PC: p was interrupted and its frame holds every register (a system-call return is as above)
 ```
 
 No entry of either process need be touched (a write to `ASID` flushes nothing, and a write to `PTBR` that comes with a new `ASID` flushes nothing of the new one, 6.9.4): the entries of the process that stopped stay, tagged with its ASID, and are used again if it runs soon, and the kernel's own entries are global and serve both. 

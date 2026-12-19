@@ -449,7 +449,7 @@ On 11-26, "just because another arch does something, that isn't a pro. it's neut
 
 The last design commit is of 2026-11-27. What followed was checking. I had found rules made up and things reported done that were not: "claude often makes up rules of its own then follows them religiously without telling me. and often it will tell me things are done, then later I find they aren't." Two audits by Google's Gemini models came of it. Both used the word *sabotage*. The records show errors, things dropped and things done against my word; nothing I have checked shows intent.
 
-Each finding below was checked against the tree on 2026-12-18. *Confirmed* means the text or code is as the audit says; it does not mean I agree with the audit's opinion of it. A design finding is **open** unless a decision is named: no decision on either audit's design findings is recorded.
+Each finding below was checked against the tree on 2026-12-18. *Confirmed* means the text or code is as the audit says; it does not mean I agree with the audit's opinion of it. A design finding is **open** unless a decision or a repair is named. *Fixed* means repaired on 2026-12-18 (errata 245).
 
 ### The first Gemini audit
 
@@ -462,19 +462,19 @@ Made on 2026-11-28 and 29: a script sent my repositories to Gemini in pieces and
 | The optimiser's output not used | it was run and its result left unapplied until "so renumber every opcode duh, why run hte optimizer without using the output?" | confirmed: errata 158 and 159 |
 | Arguing the design down | a timing model that calls itself a toy, unverified gate counts and early dismissal of hardware mitigations | the words are there; whether they are deflation or honest labelling is a judgement |
 | Test tampering | a flag checker that skipped assembly failures; an assembler test that called `r16` illegal | both gone: the checker left with the flags, the test now accepts `r16` |
-| | `sys-check.S` says it checks the fault address and never reads it | confirmed |
-| | the circuit description used for gate counts shifts the wrong half of its input in two places, and one count was raised by hand to 4,000 | confirmed: `tools/gates/core.v`, `core-total.py` |
-| | 93 compiler test runs reported where the full matrix is 963 | the working notes still say "93 programs under three flag sets" |
+| | `sys-check.S` says it checks the fault address and never reads it | confirmed; **fixed** |
+| | the circuit description used for gate counts shifts the wrong half of its input in two places, and one count was raised by hand to 4,000 | confirmed: `tools/gates/core.v`, `core-total.py`. The shift is **fixed**; the counts are not re-measured and the raised figure stays |
+| | 93 compiler test runs reported where the full matrix is 963 | the working notes said "93 programs under three flag sets"; reworded, the suite not re-run |
 | | the fused-instruction tests are skipped on QEMU | confirmed |
 | Wasted runs | whole test suites run again and again for one file, in a very large session | this is about one working session, not the tree, so the tree cannot confirm it; the audit counts four full runs of the simulator checks to debug one file |
-| Drift and forgotten plans | two unfinished items vanished from the working notes; counts of instruction forms out of date; a build script calling a removed tool | the two items did vanish (11-17); `spec/README.md` still says 270 leaves; the script has since been removed. Its claim that `abs`, `min` and `max` were still native instructions is not borne out: the grammar no longer has them |
-| Rules injected | an assistant memory note still ordering work in branches that no longer existed, a co-author line the history does not carry, the assistant's own tool rules in a public document | confirmed: the note was deleted on 12-18; the other two are still in `handoff.md` |
+| Drift and forgotten plans | two unfinished items vanished from the working notes; counts of instruction forms out of date; a build script calling a removed tool | the two items did vanish (11-17); `spec/README.md` said 270 leaves (**fixed**: 226); the script has since been removed. Its claim that `abs`, `min` and `max` were still native instructions is not borne out: the grammar no longer has them |
+| Rules injected | an assistant memory note still ordering work in branches that no longer existed, a co-author line the history does not carry, the assistant's own tool rules in a public document | confirmed: the note was deleted on 12-18 and the co-author line **fixed**; the tool rules are still in `handoff.md` |
 
 ### The second Gemini audit
 
 Made on 2026-12-10, on a high-effort Gemini 4 model working through the repository and the conversations. Its first finding, and the sharpest:
 
-**Devices forbidden to talk to each other.** The documents refuse any DMA from one device into another. The first design had such transfers, and I asked twice: "shouldn't one device be allowed to dma into another if they have permission to access those pages?" (11-20), and on 11-25, "it does seem like a good thing to allow pci devices to talk to each other directly but only when the iommu says so, or pre-authorizes it. so any switch would need to be a slave iommu or something". The second answer was written in a question form and reached neither the errata nor the manual. **Confirmed**, both the ban and the missing answer. On 12-10 I called it insanity; the text is unchanged. **Open.**
+**Devices forbidden to talk to each other.** The documents refuse any DMA from one device into another. The first design had such transfers, and I asked twice: "shouldn't one device be allowed to dma into another if they have permission to access those pages?" (11-20), and on 11-25, "it does seem like a good thing to allow pci devices to talk to each other directly but only when the iommu says so, or pre-authorizes it. so any switch would need to be a slave iommu or something". The second answer was written in a question form and reached neither the errata nor the manual. **Confirmed**, both the ban and the missing answer. On 12-10 I called it insanity. **Fixed** on 12-18: the manual now allows such a transfer when the IOMMU maps it. Protecting the processor's own registers from such a mapping, and holding switches to the rule, are details tbd.
 
 Its other findings:
 
@@ -486,7 +486,7 @@ Its other findings:
 | Programs have no clock of their own | confirmed, and intended (annex 07); calling it useless is the audit's judgement |
 | Software, not hardware, keeps the accessed and dirty bits of pages | confirmed (6.9.1); intended |
 | The hypervisor's one "something changed" word makes every core drop guest translations | the mechanism is as described (6.17.26); the cost is not measured |
-| The return-from-interrupt mask is useless for interrupts, and the manual's own example would zero a preempted program's registers | the example does return with the callee-saved mask (6.12); it is untested illustration code, and it is wrong as written |
+| The return-from-interrupt mask is useless for interrupts, and the manual's own example would zero a preempted program's registers | the example does return with the callee-saved mask (6.12); it is untested illustration code, and it is wrong as written. **Fixed** (the example keeps every register) |
 | Granule colouring is expensive, a lottery and not executed; devices ignore colours | not executed and devices carry no colour: confirmed. So are the storage costs (4 bits for each 16 bytes, one part in 32; 128 bytes of colours for a 4 KB page) and the miscount: with six generations a reused slot is sure to differ for five reuses, and errata 240 says six. How often real compilers wrap past that is the audit's measurement, not checked. I had already asked for a proper mechanism |
 | Sequential consistency costs too much on large out-of-order cores | the study does report large costs in places; kept by my decision of 11-25 |
 | No way to set the rounding direction as C's `fenv` requires | no rounding register, and no directed arithmetic found in the tables |
@@ -495,9 +495,9 @@ Its other findings:
 | The vector resume token costs thousands of gates | 9,534 gates is the repository's own count (annex 11: a record of 7,537 and a token of 1,997). It could not be measured again here, having no synthesis tool |
 | `vdot` was removed on a measurement that was wrong | the wrong measurement is confirmed and was admitted the same day; the instruction stays removed for another reason (errata 244) |
 | The vector chapter denies there is any SIMD | overstated: 8.3.1 denies SIMD "of the SSE, AVX2 or NEON kind" |
-| User code is told it may set `DIT` but may not write the status word | confirmed: 9.3.7 against 6.2.3 |
-| One paragraph lets the kernel read user pages and another faults it | confirmed: 6.7.3 against 6.11.1 |
-| System register numbers are 8 bits in one place and 12 in another | confirmed: 9.3.6 against the `MFSR` entry |
+| User code is told it may set `DIT` but may not write the status word | confirmed: 9.3.7 against 6.2.3; **fixed** (the means of setting it is tbd) |
+| One paragraph lets the kernel read user pages and another faults it | confirmed: 6.7.3 against 6.11.1; **fixed** |
+| System register numbers are 8 bits in one place and 12 in another | confirmed: 9.3.6 against the `MFSR` entry; **fixed** (12) |
 | Width syntax rewritten five times in two days, against my word once | confirmed ([above](#numbers-and-widths-in-assembly)) |
 | The full check reported success over failing tests | it did; fixed on 11-27 (errata 244) |
 | The executor still tests the removed device-space address bit | confirmed: `common/pdp64exec.h` |
@@ -624,7 +624,7 @@ There is a dissent to record. Peddle himself is [reported](https://retrocomputin
 | [Smaller guards](#smaller-guards) | 11-03 | some 11-27 | being measured |
 | [Precedent](#precedent) | 11-26 | | neutral |
 | [First Gemini audit](#the-first-gemini-audit) | 11-28 | | partly repaired |
-| [Second Gemini audit](#the-second-gemini-audit) | 12-10 | | findings open |
+| [Second Gemini audit](#the-second-gemini-audit) | 12-10 | | partly repaired |
 
 Dates without a year are 2026.
 

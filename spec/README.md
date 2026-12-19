@@ -47,7 +47,7 @@ Everything is generated from these files; nothing is written by hand twice:
                          spec/pdp64/tables.md      the leaves, for people (checked by `mkenc.py --check`)
 
 What hbnf itself generates, and what it cannot. hbnf (the commit in `tools/build-hbnf.sh`, `dd34982` when this was written, with no local patch) reads these grammars as they are: bit fields of any width,
-constants as prefixes, `name:N` widths, signed `s`, enum numbers, `?(expr)` checks, `bits(0)` for an operand with no bits, alternatives of 270 leaves. It generates from them a complete
+constants as prefixes, `name:N` widths, signed `s`, enum numbers, `?(expr)` checks, `bits(0)` for an operand with no bits, alternatives of 226 leaves. It generates from them a complete
 decoder and encoder (`parse_bits`, `emit_bits`), which is what `tests/enc/hbdec.c` compares with the codec. What no hbnf template produces is the *table* the codec runs on (leaves, runs of
 bits, the candidate forms of each mnemonic, in the order the assembler tries them): that is a small program, `tools/mkenc.py`, which reads the grammar (`tools/encgram.py`: the subset of
 hbnf the grammars use, with every consistency check it can make: each leaf covers its 16n bits once, each field has the width its shape says, the mnemonic counts fit the sub-opcode bits,
