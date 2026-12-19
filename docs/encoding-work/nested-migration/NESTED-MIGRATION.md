@@ -1,5 +1,7 @@
 # The pdp64 manual on buildabook's nested sections: design, proof, what is missing
 
+<!-- {% raw %} -->
+
 Scratch: `<scratch>/` (nothing in pdp64 or in the buildabook repository was touched; the HEAD files of the manual were read with `git show`).
 
 | path | what |
@@ -108,3 +110,5 @@ Weighed: (a) edit chapter AND outline: two edits, order errors silent (M6); (b) 
 * **The annex** (`docs/annex/`: README, template, entries 01 to 14, snippets): each file starts `# Part N. Title` and holds `##` entries (`{{#annex-...}}`); subsections are unnumbered `###`. For buildabook: the parts are `c:` (label `Part`) or `p:` rows, each entry an `s1` row (names start `annex-`), no `s2` rows (no statements). It cites the manual: 37 `{{r:...}}` citations in entries 01 to 14, almost all of manual statements, so it needs cross-volume tokens. The README mentions the owner's `{{st:name}}` (statement) and `{{h:name}}` (heading): buildabook has one prefix `s` for both; add them only if a different display is wanted.
 * **Without the Volume feature today**: one shared `outline.txt` (manual rows plus annex rows) and TWO filemaps/`book.conf`: an unmapped entry only warns and makes no `#chapter` call (checked: 1 chapter call for 1 mapped file), so each book contains only its own pages and `{{s:id}}` citations of manual statements resolve to manual numbers. Missing there: a "Volume" word before a foreign number, and `|page` into the other book. The annex rows would be one more block per file in the same outline, with its own id range.
 * **Needed for the annex when volumes exist**: `series.txt`, the cross-volume token with `|page`, `s1` rows for entries under `c:`/`p:` rows (works now), the escape M5 (real C and assembly in the foreign snippets), and the generator `sync.py` run per volume.
+
+<!-- {% endraw %} -->

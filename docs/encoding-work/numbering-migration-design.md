@@ -1,5 +1,7 @@
 # Computed numbers for the pdp64 manual: investigation and design
 
+<!-- {% raw %} -->
+
 (Carried out. In the repository the resolver is `tools/manual/bookrefs.py`, the one-time converter `tools/manual/tokenize_numbers.py` (with the confirmed lists `tokenize_numbers.force.txt` and `.keep.txt`), the rename tool `tools/manual/rename_name.py`, the lint `tools/lint-literal-numbers.py` (allow list `tools/manual/literal-keep.txt`); the old number of every name is in `numbering-migration-names.tsv` (old number, name, kind, file, line of the pre-migration source). The scratch paths below, `/tmp/mig-design/...`, are those of the investigation.)
 
 Scratch directory: `/tmp/mig-design/` (nothing in the pdp64 or buildabook repositories was touched; every experiment ran on copies; no git command was run).
@@ -197,3 +199,5 @@ Excerpt (chapter 6, token source then what the reader sees):
 8. Prove renumbering works on the real tree: insert a throwaway section in chapter 6, run `mkmanual.py`, confirm every citation and every figure moved and the checks pass, revert.
 9. Commit (the conversion in one commit; the tools in another). Keep `names.tsv` (old number to name) in the commit message or under `docs/manual-src/` for converting the other documents later.
 10. Phase 2, if wanted: design notes (fragments by file stem; notes cite by name), the other documents.
+
+<!-- {% endraw %} -->
