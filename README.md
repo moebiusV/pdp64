@@ -7,7 +7,7 @@ Parent: [All Projects](https://moebiusv.github.io/) | Git Repo: [github.com/moeb
 
 *It is a 16-bit-word machine in the PDP-11's sense: a **word** is 16 bits, as it was on the PDP-11, a **long** is 32 bits and a **quad** is 64 bits; the notation is a kind letter and a width in bits as a suffix of the mnemonic (`.s8`, `.u16`, `.f32`), and it keeps no `b`, `w`, `l` or `q` letters.*
 
-*It began as a mashup of the PDP-11 and the Commodore 64 with secure extensions, and grew into a 64-bit symmetric-multiprocessing CPU with more security and more convenience: the history is [the evolution of the design](docs/design/evolution.md), a design note outside the manual.*
+*It began as a mashup of the PDP-11 and the Commodore 64 with secure extensions, and grew into a 64-bit symmetric-multiprocessing CPU with more security and more convenience: the story is told in [how the pdp64 came to be](docs/history.md), and the dated list is in [the evolution of the design](docs/design/evolution.md).*
 
 **The principles every decision is judged by: [read them online](https://moebiusv.github.io/pdp64/docs/principles.html)**, [`docs/principles.md`](docs/principles.md): safety first, then speed measured as run time, then fewer instructions, dense encoding, a good compiler target, and an instruction set pleasant enough to keep in your head.
 
