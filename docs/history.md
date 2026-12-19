@@ -449,7 +449,7 @@ On 11-26, "just because another arch does something, that isn't a pro. it's neut
 
 The last design commit is of 2026-11-27. What followed was checking. I had found rules made up and things reported done that were not: "claude often makes up rules of its own then follows them religiously without telling me. and often it will tell me things are done, then later I find they aren't." Two audits by Google's Gemini models came of it. Both used the word *sabotage*. The records show errors, things dropped and things done against my word; nothing I have checked shows intent.
 
-Each finding below was checked against the tree on 2026-12-18. *Confirmed* means the text or code is as the audit says; it does not mean I agree with the audit's opinion of it. A design finding is **open** unless a decision or a repair is named. *Fixed* means repaired on 2026-12-18 (errata 245).
+Each finding below was checked against the tree on 2026-12-18. *Confirmed* means the text or code is as the audit says; it does not mean I agree with the audit's opinion of it. A design finding is **open** unless a decision or a repair is named. *Fixed* means repaired on 2026-12-18 (errata 245 and 246).
 
 ### The first Gemini audit
 
@@ -482,7 +482,7 @@ Its other findings:
 |---|---|
 | Buffers shared with devices must be uncached, which is slow | confirmed (manual 2.5.2); the cost is the audit's estimate |
 | A read from a device that has gone must fault precisely, which can stall a core for tens of milliseconds | the rule is there (2.4.9, chosen on purpose); the delay is not measured |
-| An interrupt's level is said to be its vector divided by 32, yet the timer is vector 32 at level 6 | confirmed: annex 08 against 6.3.7 and the system grammar |
+| An interrupt's level is said to be its vector divided by 32, yet the timer is vector 32 at level 6 | confirmed: annex 08 against 6.3.7 and the system grammar. **Fixed** (errata 246: the timer is now vector 192); QEMU is not yet updated |
 | Programs have no clock of their own | confirmed, and intended (annex 07); calling it useless is the audit's judgement |
 | Software, not hardware, keeps the accessed and dirty bits of pages | confirmed (6.9.1); intended |
 | The hypervisor's one "something changed" word makes every core drop guest translations | the mechanism is as described (6.17.26); the cost is not measured |

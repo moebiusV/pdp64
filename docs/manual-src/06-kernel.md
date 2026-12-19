@@ -129,11 +129,10 @@ Three differences from the PDP-11 matter to a kernel writer. Entry **cannot faul
 | 16 | check (`CT<cc>` and `CHK2`; `ADDV`, `SUBV` and `MULV` on overflow) |
 | 17 to 20 | exits to the hypervisor ({{r:exit-enters-the-hypervisor-through}}) |
 | 21 to 31 | reserved |
-| 32 to 63 | interrupts (in the virt machine, 32 timer, 33 console input, 34 console output) |
-| 64 to 255 | reserved (device interrupts are message-signalled, section {{r:interrupts-as-a-driver-sees-them}}) |
+| 32 to 255 | interrupts, the level being the vector number divided by 32 ({{r:there-are-eight-interrupt-priority}}); in the virt machine 128 console input, 129 console output, 160 to 163 the PCI Express pins, 164 the IOMMU, 192 the timer; the rest are for message-signalled device interrupts, section {{r:interrupts-as-a-driver-sees-them}} |
 | 256 + n | `TRAP $n`, n from 0 to 255 |
 
-**{{#there-are-eight-interrupt-priority}}** There are eight interrupt priority levels; the processor takes an interrupt between instructions when its level is greater than the priority in the status word; the timer is at level 6 and the console at level 4. In a guest only the virtual interrupt lines are masked by the priority in the guest's status word; a physical interrupt always leaves the guest ({{r:physical-interrupt-always-exits-exit}}, {{r:guest-sees-seven-virtual-interrupt}}).
+**{{#there-are-eight-interrupt-priority}}** There are eight interrupt priority levels; the processor takes an interrupt between instructions when its level is greater than the priority in the status word; an interrupt's level is its vector number divided by 32, so the timer (vector 192) is at level 6 and the console (128 and 129) at level 4; a guest's virtual line is the exception, its level being the line's number and its vector the one in `VIVEC` ({{r:guest-sees-seven-virtual-interrupt}}). In a guest only the virtual interrupt lines are masked by the priority in the guest's status word; a physical interrupt always leaves the guest ({{r:physical-interrupt-always-exits-exit}}, {{r:guest-sees-seven-virtual-interrupt}}).
 
 The two levels are the PDP-11's: V7 vectors the line clock at priority 6 and the console at 4 (`l.s`, checked above). A **message-signalled interrupt** is a device raising an interrupt by writing a word to a memory address, so that no interrupt wire is needed (section {{r:msi-interrupts-that-are-writes}}). Vectors 64 to 255 are reserved for it.
 
@@ -529,10 +528,10 @@ leave:
 
 The same handler serves first touch, first write and paging in; only the bits it sets differ. The faulting instruction restarts because the abort was precise ({{r:faults-and-restart-what-precise-means}}).
 
-**A timer interrupt.** The timer is vector 32 at level 6 ({{r:vector-table-has-512-entries}}, {{r:there-are-eight-interrupt-priority}}). This is the pdp64's `hardclock`:
+**A timer interrupt.** The timer is vector 192 at level 6 ({{r:vector-table-has-512-entries}}, {{r:there-are-eight-interrupt-priority}}). This is the pdp64's `hardclock`:
 
 ```
-timer_interrupt:                          # vector 32; entered at priority 7
+timer_interrupt:                          # vector 192; entered at priority 7
     PUSHX
     save the registers the C code will clobber
     SPL $6                                # at the device's own level: only a higher one may interrupt
@@ -842,7 +841,7 @@ A second guest, G2, might use the same guest-virtual address `0x403A58`, and its
 
 There is a third case, which the hardware also tells apart. If the stage-2 entry is valid but points at a physical address where, by the platform's map of memory and devices, nothing answers, it is still the hypervisor's matter, and the exit says "no device answers" instead of "entry invalid"; the hypervisor handles it the same way. If a device does answer and answers with an error, the guest has not made a mistake of mapping but met a failure of the machine, and that is a machine check in the guest.
 
-**Example 5. A timer tick for the guest, and a device interrupt.** A V7 kernel has the line clock at vector 0o100 at priority 6; each tick enters `trap()` and calls `clock()`. G needs the same: a clock that ticks. The pdp64 gives a kernel its clock in two system registers: `MFSR TIME` reads a counter that counts at 10 MHz and cannot be written, and `MTSR TIMECMP` writes a **deadline**, an absolute counter value; while the counter is at or past a deadline that is not zero, the timer's interrupt line is asserted (level 6, vector 32). A deadline of zero means "never", which is also the value after reset. The line is a **level**: it stays asserted until the kernel writes a later deadline, as the line of the PDP-11's KW11-L stays set until the program clears it.
+**Example 5. A timer tick for the guest, and a device interrupt.** A V7 kernel has the line clock at vector 0o100 at priority 6; each tick enters `trap()` and calls `clock()`. G needs the same: a clock that ticks. The pdp64 gives a kernel its clock in two system registers: `MFSR TIME` reads a counter that counts at 10 MHz and cannot be written, and `MTSR TIMECMP` writes a **deadline**, an absolute counter value; while the counter is at or past a deadline that is not zero, the timer's interrupt line is asserted (level 6, vector 192). A deadline of zero means "never", which is also the value after reset. The line is a **level**: it stays asserted until the kernel writes a later deadline, as the line of the PDP-11's KW11-L stays set until the program clears it.
 
 G uses the same two registers, with the same handler as on bare metal, and three pieces make a clock of them. The hypervisor offers G a **virtual timer**: when G reads `TIME` it gets the real counter minus an offset the hypervisor chose in `VTOFF` (so the guest's time starts where the hypervisor says); when G writes `TIMECMP` it writes its own comparator, and while the guest's counter is at or past that deadline the hardware holds **virtual interrupt line 6** asserted, the line for the clock's priority. Like the real timer's it is a level, so a handler that forgets to write the next deadline behaves in the guest as it does on bare metal, and a deadline that had passed when the hypervisor reloaded the guest's registers simply fires at once. The hypervisor has, besides, the real timer, which keeps running at the hypervisor level: the same two names reach it there, its expiry is a physical interrupt, and it is how the hypervisor itself gets control to schedule guests. The hypervisor loads and saves the guest's deadline with `GTIMECMP`.
 
@@ -1140,7 +1139,7 @@ The guest's registers of the last row are written in this order of numbers: 149 
 | 14 | `ICINV` or `ICINVA` | 17 | next |
 | 15 | `BPT` | 17 | next |
 | 16 | single step | 17 | next |
-| 21 | physical interrupt | the line's vector (32 to 63; 64 to 255 when message-signalled) | next instruction |
+| 21 | physical interrupt | the line's vector (32 to 255) | next instruction |
 | 22 | hypercall (`TRAP` routed) | 256 + n | next |
 | 23 | stage-2 fault: the entry is invalid | 18 (instruction fetch), 19 (load), 20 (store) | the instruction |
 | 24 | stage-2 fault: the entry refuses the access (permission, a reserved bit set, accessed or dirty clear) | 18, 19, 20 | the instruction |

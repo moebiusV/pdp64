@@ -44,14 +44,14 @@ vector = "reset"@0
        | "glfault"@19
        | "gsfault"@20
        | "irq-base"@32
-       | "timer"@32
-       | "console-in"@33
-       | "console-out"@34
-       | "pcie-inta"@35
-       | "pcie-intb"@36
-       | "pcie-intc"@37
-       | "pcie-intd"@38
-       | "iommu"@39
+       | "timer"@192
+       | "console-in"@128
+       | "console-out"@129
+       | "pcie-inta"@160
+       | "pcie-intb"@161
+       | "pcie-intc"@162
+       | "pcie-intd"@163
+       | "iommu"@164
        | "trap-base"@256
        | "count"@512
 
@@ -88,7 +88,8 @@ mmu = "page-bits"@12
 ; MMUCTL bits (the system register mmuctl).
 mmuctl = "enable"@0
 
-; The interrupt priority levels of the devices.
+; The interrupt priority levels of the devices.  A level is not chosen: it is the vector number divided by 32 (docs/annex/08), so each number here must
+; equal that quotient of its device's vectors above.
 irq-level = "timer"@6
           | "console"@4
           | "pcie"@5

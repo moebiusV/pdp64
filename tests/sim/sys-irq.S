@@ -21,7 +21,7 @@ _start:
 after5:
 	nop
 	cbne r10, $(1), F3 ; check 3
-	cbne r15, $(41), F4 ; check 4
+	cbne r15, $(201), F4 ; check 4
 	lea	after5, r11
 	cbne r6, r11, F5 ; check 5
 	cbne r7, $((MODE_KERNEL<<PSW_MODE|MODE_KERNEL<<PSW_PREV|5<<PSW_PRI)), F6 ; check 6
@@ -33,7 +33,8 @@ after5:
 after4:
 	nop
 	cbne r10, $(2), F10 ; check 10
-	cbne r15, $(4140), F11 ; check 11
+	mov	$(201*256+168), r14
+	cbne r15, r14, F11 ; check 11
 	lea	after4, r11
 	cbne r6, r11, F12 ; check 12
 	cbne r7, $((MODE_KERNEL<<PSW_MODE|MODE_KERNEL<<PSW_PREV|4<<PSW_PRI)), F13 ; check 13
@@ -43,7 +44,7 @@ after4:
 	nop
 	nop
 	cbne r10, $(4), F15 ; check 15
-	mov	$41404243, r14
+	mov	$(201*16777216+168*65536+106*256+107), r14
 	cbne r15, r14, F16 ; check 16
 	cbne r12, $((MODE_KERNEL<<PSW_MODE|MODE_KERNEL<<PSW_PREV|7<<PSW_PRI)), F17 ; check 17
 	mov	$0, r0
@@ -87,16 +88,18 @@ h_irq:	mfps	r12
 	mfsr	r7, epsw
 	mfsr	r8, ecause
 	add	$1, r10
-	mul	$100, r15
+	mul	$256, r15
 	add	r8, r15
 	rti	$RTIMASK_ALL
 	.data
 	.align	8
 vtab:
-	.space	320
+	.space	106 * 8
 	.quad	h_irq
 	.quad	h_irq
+	.space	(168 - 108) * 8
 	.quad	h_irq
+	.space	(201 - 169) * 8
 	.quad	h_irq
-	.space	3744
+	.space	(512 - 202) * 8
 

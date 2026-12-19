@@ -34,7 +34,7 @@ after_trap:
 	cbne r7, $((MODE_KERNEL<<PSW_MODE|MODE_KERNEL<<PSW_PREV|0<<PSW_PRI)), F7 ; check 7
 	cbne r9, $((MODE_KERNEL<<PSW_MODE|MODE_KERNEL<<PSW_PREV|0<<PSW_PRI)), F8 ; check 8
 	cbne r12, $((MODE_KERNEL<<PSW_MODE|MODE_KERNEL<<PSW_PREV|7<<PSW_PRI)), F9 ; check 9
-	cbne r15, $(40), F10 ; check 10
+	cbne r15, $(200), F10 ; check 10
 	mov	$0, r10
 	mov	$0, r5
 	mov	$0, r4
@@ -72,7 +72,7 @@ nops2:
 	cbne r9, $(1), F15 ; check 15
 	cbne r10, $(1), F16 ; check 16
 	cbne r3, $((MODE_KERNEL<<PSW_MODE|MODE_KERNEL<<PSW_PREV|7<<PSW_PRI)), F17 ; check 17
-	mov	$404142, r14
+	mov	$(200*65536+137*256+202), r14
 	cbne r15, r14, F18 ; check 18
 	mov	$0, r0
 	halt
@@ -129,7 +129,7 @@ h_trap:	mfps	r12
 	rti	$RTIMASK_ALL
 h_irq:	add	$1, r10
 	mfsr	r2, ecause
-	mul	$100, r15
+	mul	$256, r15
 	add	r2, r15
 	rti	$RTIMASK_ALL
 h_41:	mfsr	r6, epc
@@ -137,7 +137,7 @@ h_41:	mfsr	r6, epc
 	mfps	r3
 	add	$1, r8
 	mfsr	r2, ecause
-	mul	$100, r15
+	mul	$256, r15
 	add	r2, r15
 	mov	r10, r13
 	spl	$6
@@ -153,11 +153,13 @@ h_41:	mfsr	r6, epc
 	.data
 	.align	8
 vtab:
-	.space	320
-	.quad	h_irq
+	.space	137 * 8
 	.quad	h_41
+	.space	(200 - 138) * 8
 	.quad	h_irq
-	.space	1728
+	.space	8
+	.quad	h_irq
+	.space	(259 - 203) * 8
 	.quad	h_trap
-	.space	2016
+	.space	(512 - 260) * 8
 

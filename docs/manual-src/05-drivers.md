@@ -265,7 +265,7 @@ The raw interface changes with paging. `physio` of {{r:drivers-what-you-already-
 
 ## {{#console-timer-and-entropy}} The console, the timer and the entropy source
 
-**{{#core-in-secure-mode-takes}}** A core in secure mode takes no periodic timer tick, and the main cores are tickless. The timer is two system registers, `TIME`, a counter that only counts up, and `TIMECMP`, a deadline: when the counter reaches a deadline that is not zero the core takes one interrupt at level 6, vector 32, and the handler writes the next deadline. There is no device page for the timer and no clock that a user program can read ({{r:timer-is-two-system-registers}}, {{r:every-instruction-that-reveals-or}}).
+**{{#core-in-secure-mode-takes}}** A core in secure mode takes no periodic timer tick, and the main cores are tickless. The timer is two system registers, `TIME`, a counter that only counts up, and `TIMECMP`, a deadline: when the counter reaches a deadline that is not zero the core takes one interrupt at level 6, vector 192, and the handler writes the next deadline. There is no device page for the timer and no clock that a user program can read ({{r:timer-is-two-system-registers}}, {{r:every-instruction-that-reveals-or}}).
 
 **{{#entropy-source-is-one-pool}}** The entropy source is one pool shared by all cores, with no per-process pool, no version register and no updatable firmware; it assists the operating system's own generator, which absorbs into the pool and squeezes from it, and a read with a known and wanted effect is not a strange side effect (my decision on random numbers).: whether a physical source stands behind the pool, and how the pool is reached.
 

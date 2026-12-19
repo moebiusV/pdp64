@@ -379,7 +379,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "-H")) mode = MODE_KERNEL, sys = 1, hve = 1;
 		else if (!strcmp(argv[i], "-i") && i + 1 < argc && nirqs < 64) {
 			struct irq *q = &irqs[nirqs++];
-			if (sscanf(argv[++i], "%ld:%d:%d", &q->count, &q->level, &q->vector) != 3 || q->level < 1 || q->level > 7 || q->vector < 0 || q->vector >= VECTOR_COUNT) { fprintf(stderr, "sim64: -i N:LEVEL:VECTOR\n"); return 2; }
+			if (sscanf(argv[++i], "%ld:%d:%d", &q->count, &q->level, &q->vector) != 3 || q->level < 1 || q->level > 7 || q->vector < 0 || q->vector >= VECTOR_COUNT || q->level != q->vector / 32) { fprintf(stderr, "sim64: -i N:LEVEL:VECTOR (LEVEL is VECTOR / 32)\n"); return 2; }
 		}
 		else if (!strcmp(argv[i], "-x") && i + 1 < argc) {
 			unsigned long long lo, hi;

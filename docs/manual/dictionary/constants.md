@@ -55,14 +55,14 @@ The table has 512 entries of eight bytes at the physical address `VBR + 8 * vect
 | `GLFAULT` | 19 | a guest-physical load fault (stage 2), in the hypervisor's table only |
 | `GSFAULT` | 20 | a guest-physical store fault (stage 2), in the hypervisor's table only |
 | `IRQ_BASE` | 32 | the first interrupt vector |
-| `TIMER` | 32 | the timer interrupt (level 6) |
-| `CONSOLE_IN` | 33 | console receive interrupt (level 4) |
-| `CONSOLE_OUT` | 34 | console transmit interrupt (level 4) |
-| `PCIE_INTA` | 35 | PCI Express interrupt pin A of the model host bridge (level 5) |
-| `PCIE_INTB` | 36 | PCI Express interrupt pin B (level 5) |
-| `PCIE_INTC` | 37 | PCI Express interrupt pin C (level 5) |
-| `PCIE_INTD` | 38 | PCI Express interrupt pin D (level 5) |
-| `IOMMU` | 39 | the IOMMU unit's own interrupt, a wired line (level 5; 2.11.11) |
+| `TIMER` | 192 | the timer interrupt (level 6) |
+| `CONSOLE_IN` | 128 | console receive interrupt (level 4) |
+| `CONSOLE_OUT` | 129 | console transmit interrupt (level 4) |
+| `PCIE_INTA` | 160 | PCI Express interrupt pin A of the model host bridge (level 5) |
+| `PCIE_INTB` | 161 | PCI Express interrupt pin B (level 5) |
+| `PCIE_INTC` | 162 | PCI Express interrupt pin C (level 5) |
+| `PCIE_INTD` | 163 | PCI Express interrupt pin D (level 5) |
+| `IOMMU` | 164 | the IOMMU unit's own interrupt, a wired line (level 5; 2.11.11) |
 | `TRAP_BASE` | 256 | `TRAP $n` enters vector 256 + n |
 | `COUNT` | 512 | the number of vectors; the table has this many eight-byte entries |
 

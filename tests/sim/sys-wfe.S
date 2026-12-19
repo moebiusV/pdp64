@@ -13,7 +13,7 @@ afterw:
 	cbne r10, $(1), F1 ; check 1
 	lea	afterw, r11
 	cbne r6, r11, F2 ; check 2
-	cbne r8, $(44), F3 ; check 3
+	cbne r8, $(108), F3 ; check 3
 	cbne r12, $((MODE_KERNEL<<PSW_MODE|MODE_KERNEL<<PSW_PREV|7<<PSW_PRI)), F4 ; check 4
 	cbne r7, $((MODE_KERNEL<<PSW_MODE|MODE_KERNEL<<PSW_PREV|0<<PSW_PRI)), F5 ; check 5
 	mov	$0, r0
@@ -37,7 +37,7 @@ h_irq:	mfps	r12
 	.data
 	.align	8
 vtab:
-	.space	352
+	.space	108 * 8
 	.quad	h_irq
-	.space	3736
+	.space	(512 - 109) * 8
 

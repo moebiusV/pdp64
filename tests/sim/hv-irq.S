@@ -13,8 +13,8 @@ _start:
 	mov	$512, r3
 fill:	mov	r2, (r1)+
 	sob	r3, fill
-	lea	hh, r2			; the hypervisor's own interrupt (vector 41)
-	lea	htab+8*41, r1
+	lea	hh, r2			; the hypervisor's own interrupt (vector 73)
+	lea	htab+8*73, r1
 	mov	r2, (r1)
 	mov	$0, r1
 	mtsr	htrap, r1		; nothing trapped (WFE runs in the guest)
@@ -81,7 +81,7 @@ got:	spl	$7
 	cbeq	r10, $1, 1f
 	mov	$10, r0
 	halt
-1:	cbeq	r6, $41, 1f
+1:	cbeq	r6, $73, 1f
 	mov	$11, r0
 	halt
 1:	cbeq	r7, $XCODE_TAKEN_AT_H, 1f
@@ -103,7 +103,7 @@ back3:
 	mov	$13, r0
 	halt
 1:	mfsr	r2, hcause
-	cbeq	r2, $42, 1f
+	cbeq	r2, $106, 1f
 	mov	$14, r0
 	halt
 1:	mfsr	r2, hepc
