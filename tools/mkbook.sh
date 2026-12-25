@@ -28,7 +28,7 @@ fi
 B=book/build
 rm -rf "$B"
 mkdir -p "$B"
-cp book/template.typ book/outline.txt book/book.conf "$B/"
+cp book/template.typ book/book.html.typ book/outline.txt book/book.conf "$B/"
 (
 	cd "$B"
 	"$BAB" number-map >/dev/null
@@ -42,5 +42,7 @@ cp book/template.typ book/outline.txt book/book.conf "$B/"
 	cp -r figures rendered/figures
 	typst compile --root . rendered/book.typ pdp64.pdf
 	cp pdp64.pdf ../pdp64.pdf
+	"$BAB" html
+	cp pdp64.html ../pdp64.html
 	echo "wrote book/pdp64.pdf ($(pdfinfo ../pdp64.pdf 2>/dev/null | sed -n 's/^Pages: *//p') pages)"
 )

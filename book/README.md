@@ -8,6 +8,8 @@
     python3 tools/mkmanual.py        # regenerate the manual: the instruction entries, the reference tables and the figures
     tools/mkbook.sh                  # book/build/ -> book/pdp64.pdf
 
+`pdp64.html` is the same book as one web page (template `book.html.typ`), made by the same script; the Markdown edition is `docs/manual/`.
+
 Needs `buildabook` (on `PATH`, in `$BUILDABOOK`, or at `../buildabook/buildabook`; build it from its repository with `gprbuild -P buildabook.gpr`, no hbnf needed), `typst` 0.15 or later (it fetches the `cmarker` 0.1.8 package on first use) and the fonts EB Garamond and DejaVu Sans Mono.
 
 | file | what |
