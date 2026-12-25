@@ -131,7 +131,7 @@
 #show outline.entry: set par(first-line-indent: 0em, leading: 0.9em)
 #outline(title: none, depth: 2, indent: 1.2em)
 
-// {{FRONT-MATTER}}
+// [[FRONT-MATTER]]
 
 #show: body-pages
 #counter(page).update(1)

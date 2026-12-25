@@ -38,12 +38,12 @@ Rd <- (Rd AND NOT mask) OR ((Rs << pos) AND mask)''', 'None written.', NONE, not
       ['COLSET Rc, Rd', 'COLSET $colour, Rd', 'COLSTRIP Rs, Rd', 'COLSTRIP Rd'],
       '''COLSET : Rd[63:60] <- Rc[3:0]            ; the rest of Rd is unchanged;  COLSET $c, Rd takes a constant c from 0 to 15
 COLSTRIP: Rd <- sign-extension of Rs[59:0]    ; the colour is gone and the address is canonical again''', 'Those of the instructions they expand to.', NONE,
-      alias="`COLSET` and `COLSTRIP` are assembler aliases of the bit-field words. `COLSET Rc, Rd` assembles to `INSB Rc, $60, $4, Rd`: the low four bits of `Rc` replace bits 63 to 60 of `Rd`, the colour field of a pointer ({{r:memory-has-a-colour}}), and `Rd` is both the pointer and the result. `COLSET $c, Rd` takes a constant colour from 0 to 15, assembles to `MOV $c, R12` and then that `INSB`, and is refused for a constant outside that range; `R12` is the scratch register and may not be `Rd`. `COLSTRIP Rs, Rd` assembles to `EXTB Rs, $0, $60, Rd`: the low 60 bits of `Rs`, sign-extended, so the colour is replaced by copies of bit 59, which is what the canonical rule requires of those bits ({{r:translation-ignores-the-colour}}), and `COLSTRIP Rd` is `COLSTRIP Rd, Rd`. The disassembler and the compilers print the alias where it applies.",
-      notes='Each is six bytes (`COLSET` with a constant, ten), the size of the bit-field word it stands for, with no shorter form. A pointer is stripped before it is compared with `<` against a pointer of another colour, before it is masked, hashed or tested against a range, and by the system calls that take an address ({{r:system-calls-strip-the-colour}}); it is not stripped before a load or a store, which need the colour in the pointer to pass the check.',
-      cf='{{r:granule-colours}}.'),
+      alias="`COLSET` and `COLSTRIP` are assembler aliases of the bit-field words. `COLSET Rc, Rd` assembles to `INSB Rc, $60, $4, Rd`: the low four bits of `Rc` replace bits 63 to 60 of `Rd`, the colour field of a pointer ([[ref:id10296-memory-has-a-colour]]), and `Rd` is both the pointer and the result. `COLSET $c, Rd` takes a constant colour from 0 to 15, assembles to `MOV $c, R12` and then that `INSB`, and is refused for a constant outside that range; `R12` is the scratch register and may not be `Rd`. `COLSTRIP Rs, Rd` assembles to `EXTB Rs, $0, $60, Rd`: the low 60 bits of `Rs`, sign-extended, so the colour is replaced by copies of bit 59, which is what the canonical rule requires of those bits ([[ref:id10300-translation-ignores-the-colour]]), and `COLSTRIP Rd` is `COLSTRIP Rd, Rd`. The disassembler and the compilers print the alias where it applies.",
+      notes='Each is six bytes (`COLSET` with a constant, ten), the size of the bit-field word it stands for, with no shorter form. A pointer is stripped before it is compared with `<` against a pointer of another colour, before it is masked, hashed or tested against a range, and by the system calls that take an address ([[ref:id10307-system-calls-strip-the-colour]]); it is not stripped before a load or a store, which need the colour in the pointer to pass the check.',
+      cf='[[ref:id10295-granule-colours]].'),
     E('XNORPOP', 'bits', ['xnorpop'], 'Population count of the equality of two words', ['XNORPOP Ra, Rb, Rd'],
       'Rd <- popcount(NOT (Ra XOR Rb))', 'None written.', NONE,
-      notes='For binary-activation networks, Hamming distance and bitset intersection cardinality. It does **not** serve sub-1-bit language models (section {{r:inference-array-languages-and-the-bit}}).'),
+      notes='For binary-activation networks, Hamming distance and bitset intersection cardinality. It does **not** serve sub-1-bit language models (section [[ref:id10462-inference-array-languages-and-the-bit]]).'),
     E('CLMUL', 'bits', ['clmull', 'clmulh'], 'Carry-less multiply', ['CLMULL Ra, Rb, Rd', 'CLMULH Ra, Rb, Rd'],
       '''p <- carry-less (polynomial over GF(2)) product of Ra and Rb      ; 128 bits
 CLMULL: Rd <- p[63:0]
@@ -68,22 +68,22 @@ If Rs is not a Unicode scalar value, Rd <- -1''', 'None written. A surrogate or 
 MMOV: as MCPY, but the direction is chosen from the pointers so that an overlapping copy is correct''',
       NOFLAGS, MEMX + ' The three registers are updated as work completes, so a fault leaves a consistent state and the instruction restarts from its registers.',
       notes='The one granted exception to the one-memory-operand rule. All three registers are architectural state: on completion `Rn` is 0 and `Rd` and `Rs` point one past the end. An implementation may move more than a byte per step, so long as the register state at every point where an exception can be taken is consistent with a byte-at-a-time copy. The accesses made inside one block operation are unordered with respect to each other.',
-      cf='{{r:faults-and-restart-what-precise-means}} (restart, progress faults); {{r:memory-ordering-from-sequential-consistency}} (ordering of the accesses).'),
+      cf='[[ref:id10276-faults-and-restart-what-precise-means]] (restart, progress faults); [[ref:id10395-memory-ordering-from-sequential-consistency]] (ordering of the accesses).'),
     E('MSET', 'block', ['mset'], 'Fill a block of bytes', ['MSET Rd, Rv, Rn'],
       'while Rn != 0:  M8[Rd] <- Rv[7:0] ; Rd <- Rd + 1 ; Rn <- Rn - 1', NOFLAGS, MEMX,
-      notes='`MSET` with `Rv = 0` is the range-zeroing instruction: `bzero` and the clear of `calloc` are one instruction.', cf='{{r:faults-and-restart-what-precise-means}}.'),
+      notes='`MSET` with `Rv = 0` is the range-zeroing instruction: `bzero` and the clear of `calloc` are one instruction.', cf='[[ref:id10276-faults-and-restart-what-precise-means]].'),
     E('LDCOL', 'block', ['ldcol'], 'Read the colour of a granule', ['LDCOL Rs, Rd'],
       '''Rd <- the 4-bit colour of the 16-byte granule that holds the address in Rs     ; 0 in a page that is not coloured
 bits 63 to 60 of Rs are not looked at; the colour of the pointer is not compared''', NOFLAGS,
       'Page fault or protection fault as a load of one byte at the address (the page must be readable); a bus error is a precise abort. There is no colour fault: the instruction reads the colour and does not compare it. The address must be canonical in bits 59 down to the top translated bit.',
       notes='The result is a number from 0 to 15 in the low four bits, the rest of `Rd` zero. The allocator uses it to find out what colour a block has, in `free` to compare it with the pointer it was given.',
-      cf='{{r:granule-colours}} (the colours), {{r:ldcol-and-mcol}}.'),
+      cf='[[ref:id10295-granule-colours]] (the colours), [[ref:id10301-ldcol-and-mcol]].'),
     E('MCOL', 'block', ['mcol'], 'Set the colours of a block of granules', ['MCOL Rd, Rc, Rn        ; first byte, colour, count of bytes'],
       '''while Rn != 0:  colour of the granule at Rd <- Rc[3:0] ; Rd <- Rd + 16 ; Rn <- Rn - 16
 Rd and Rn must be multiples of 16, or the misaligned-access vector is taken before anything changes''', NOFLAGS,
       'Page fault or protection fault as a store to the granule (the page must be writable); the misaligned-access vector if `Rd` or `Rn` is not a multiple of 16. Through a page that is not coloured only colour 0 may be written (it clears the colours of the granules); any other colour takes the colour fault of a store. The pointer\'s own colour is not compared, so that the allocator can recolour freed memory. The three registers are updated as work completes, so a fault leaves a consistent state and the instruction restarts from its registers.',
-      notes='The operands are in the order of `MSET`: the pointer, the value (here the colour, the low four bits of `Rc`) and the count of bytes. `MCOL` writes colours and leaves the data alone. On completion `Rn` is 0 and `Rd` is one past the end. A block whose count is the size of a page clears or sets the colours of a whole page with one instruction. Writing the colours of a line takes the line for writing, as a store does ({{r:colour-write-is-a-write}}).',
-      cf='{{r:granule-colours}}, {{r:ldcol-and-mcol}}, {{r:faults-and-restart-what-precise-means}}.'),
+      notes='The operands are in the order of `MSET`: the pointer, the value (here the colour, the low four bits of `Rc`) and the count of bytes. `MCOL` writes colours and leaves the data alone. On completion `Rn` is 0 and `Rd` is one past the end. A block whose count is the size of a page clears or sets the colours of a whole page with one instruction. Writing the colours of a line takes the line for writing, as a store does ([[ref:id10409-colour-write-is-a-write]]).',
+      cf='[[ref:id10295-granule-colours]], [[ref:id10301-ldcol-and-mcol]], [[ref:id10276-faults-and-restart-what-precise-means]].'),
     E('MCMP', 'block', ['mcmp'], 'Compare two blocks of bytes', ['MCMP Rd, Rs, Rn'],
       '''while Rn != 0:
     x <- M8[Rd] ; y <- M8[Rs]
@@ -91,7 +91,7 @@ Rd and Rn must be multiples of 16, or the misaligned-access vector is taken befo
     Rd <- Rd + 1 ; Rs <- Rs + 1 ; Rn <- Rn - 1
 if equal:  Rn = 0''',
       NOFLAGS, MEMX,
-      notes='The report is in the registers: when the blocks are equal `Rn` is 0; when the instruction stops at a difference `Rn` is not 0 and `Rd` and `Rs` point at the differing bytes, so the position of the difference is known and the order of the two bytes is two loads and a compare-and-branch (or `SETLO`) away.', cf='{{r:faults-and-restart-what-precise-means}}.'),
+      notes='The report is in the registers: when the blocks are equal `Rn` is 0; when the instruction stops at a difference `Rn` is not 0 and `Rd` and `Rs` point at the differing bytes, so the position of the difference is known and the order of the two bytes is two loads and a compare-and-branch (or `SETLO`) away.', cf='[[ref:id10276-faults-and-restart-what-precise-means]].'),
     E('MSCN', 'block', ['mscn', 'mscnn'], 'Scan a block for a byte, or for a byte not equal to it', ['MSCN Rd, Rv, Rn', 'MSCNN Rd, Rv, Rn'],
       '''while Rn != 0:
     hit <- (M8[Rd] == Rv[7:0])             ; MSCNN: hit <- (M8[Rd] != Rv[7:0])
@@ -99,11 +99,11 @@ if equal:  Rn = 0''',
     Rd <- Rd + 1 ; Rn <- Rn - 1
 not found: Rn = 0''',
       NOFLAGS, MEMX,
-      notes='The report is in the registers: `Rn` is 0 when no byte was found and not 0 when one was, with `Rd` at it. `MSCN` is `memchr`; with an explicit count it gives `strnlen`, and composing it with `MCPY` gives a bounded `strcpy` in two instructions. There are no NUL-terminated string instructions.', cf='{{r:faults-and-restart-what-precise-means}}.'),
+      notes='The report is in the registers: `Rn` is 0 when no byte was found and not 0 when one was, with `Rd` at it. `MSCN` is `memchr`; with an explicit count it gives `strnlen`, and composing it with `MCPY` gives a bounded `strcpy` in two instructions. There are no NUL-terminated string instructions.', cf='[[ref:id10276-faults-and-restart-what-precise-means]].'),
     E('MVAL', 'block', ['mval'], 'Validate a block as UTF-8', ['MVAL Rd, Rn'],
       'scan Rn bytes at Rd; stop at the first byte that cannot be part of a valid UTF-8 sequence (the rules of UTF8DEC)',
-      'On completion `Rn` is 0 and the buffer is valid; otherwise `Rd` points at the offending sequence and `Rn` counts the bytes remaining (details in the instruction-set text, section {{r:reset-only-core-0-runs}}).', MEMX,
-      notes='The `UTF8DEC` comparators wired to the block sequencer.', cf='{{r:faults-and-restart-what-precise-means}}.'),
+      'On completion `Rn` is 0 and the buffer is valid; otherwise `Rd` points at the offending sequence and `Rn` counts the bytes remaining (details in the instruction-set text, section [[ref:id10190-reset-only-core-0-runs]]).', MEMX,
+      notes='The `UTF8DEC` comparators wired to the block sequencer.', cf='[[ref:id10276-faults-and-restart-what-precise-means]].'),
 
     # ---- AESC ----
     E('DIV', 'arith', ['div', 'divu', 'mod', 'modu'], 'Divide and remainder, signed and unsigned',
@@ -113,7 +113,7 @@ DIV : Rd <- Ra / Rb  (signed, rounded toward zero; INT_MIN / -1 = INT_MIN)
 DIV.u64: Rd <- Ra / Rb  (unsigned)
 MOD : Rd <- Ra mod Rb (signed, the sign of Ra; any value mod -1 = 0)
 MOD.u64: Rd <- Ra mod Rb (unsigned)''', NOFLAGS, 'Division by zero aborts with the divide-by-zero vector (cause `DIVZERO`). There is no overflow trap: `INT_MIN / -1` returns `INT_MIN`.',
-      notes='Division by a constant is a `MULH` and a shift, so a real divide is rare; this is why divide has no two-byte form.', cf='{{r:exceptions-interrupts-and-traps}} (the divide-by-zero vector).'),
+      notes='Division by a constant is a `MULH` and a shift, so a real divide is rare; this is why divide has no two-byte form.', cf='[[ref:id10262-exceptions-interrupts-and-traps]] (the divide-by-zero vector).'),
     E('ABS', 'arith', ['abs'], 'Absolute value (assembler alias)', ['ABS Rs, Rd'], 'Rd <- |Rs|    ; the most negative number stays itself', 'Those of the instructions it expands to.', NONE,
       alias="`ABS` is an assembler alias: it assembles to `MOV Rs, R12`, `SAR $63, R12`, `MOV Rs, Rd` (left out when `Rd` is `Rs`), `XOR R12, Rd` and `SUB R12, Rd`. `R12`, after `SAR`, holds all ones for a negative `Rs` and zero otherwise; exclusive-or with it complements a negative number and subtracting it adds one, so a negative number becomes its negation, a positive one is unchanged, and the most negative number, which has no positive twin, comes back as itself. The sequence has no branch, so no data makes it slow or leaves a trace in the branch predictor. The assembler writes `R12`, which is caller-saved, and no flag exists, so nothing else changes; `R12` cannot be an operand of `ABS`, and the assembler refuses it."),
     E('MINMAX', 'arith', ['min', 'minu', 'max', 'maxu'], 'Minimum and maximum, signed and unsigned (assembler aliases)',

@@ -2,12 +2,12 @@
 """Prepare the chapters of the manual for buildabook (github.com/moebiusV/buildabook).
 
 buildabook builds a book from `chapters/*.md`, `outline.txt`, a filemap (UUID:filename) and a Typst template; it numbers the
-entries from the outline and resolves {{token}} references.  The Markdown of the manual (docs/manual/) is written for the
-web, so this turns each page into a chapter file: the heading becomes `{{c:id01001}} - Title` (the number comes from buildabook),
+entries from the outline and resolves [[token]] references.  The Markdown of the manual (docs/manual/) is written for the
+web, so this turns each page into a chapter file: the heading becomes `[[c:id01001]] - Title` (the number comes from buildabook),
 links between the pages become plain text (links to other files of the repository become GitHub links), HTML comments go, and
-`{{` is escaped.  It also checks, against buildabook's own number map, that the number in each source heading ("# 6. The kernel",
+a `[[` that would read as a token is escaped.  It also checks, against buildabook's own number map, that the number in each source heading ("# 6. The kernel",
 "# Appendix B. ...") is the number the outline gives the entry (the heading is made from the outline by tools/mkmanual.py, so this is a defence; the section and
-statement numbers inside the text are computed by tools/manual/bookrefs.py, and docs/manual/ holds the resolved text).
+statement numbers inside the text are computed by buildabook when tools/mkmanual.py makes it, and docs/manual/ holds the resolved text).
 
 Run by tools/mkbook.sh in book/build/, after `buildabook number-map` has written number_map.csv:
 
@@ -21,6 +21,8 @@ BUILD = os.path.join(BOOK, 'build')
 CHAP = os.path.join(BUILD, 'chapters')
 GITHUB = 'https://github.com/moebiusV/pdp64/blob/main/'
 STREAM = os.path.join(ROOT, 'docs', 'manual')
+# a [[ that buildabook would read as a token; the manual's own text must stay text
+TOKEN = re.compile(r'\[\[(?=\s*(?:(?:[cpadnusvf]|chap|part|sec|fig|div|front|unlisted|vol|ref)\d?:|cc:|page:|anchor:|ix:|fn:|bib:|cite:|notes:|(?:toc|toc:all|notes|references|index)\s*(?:\]\]|\|)))')
 
 
 def read_sources():
@@ -86,6 +88,8 @@ def chapter_text(row, src, srcpath):
     title = lines[i][2:].strip()
     rest = [l for l in lines[i + 1:] if not l.startswith('[← ')]
     body = '\n'.join(rest).strip('\n') + '\n'
+    title = re.sub(r'<a id="[^"]*"></a>', '', title)
+    body = re.sub(r'<a id="id1\d{4}"></a>', '', body)        # the anchors of the web pages' links
     kind, uuid = row['kind'], row['uuid']
     if kind == 'front-matter':
         k = body.index('## How to read it')
@@ -97,14 +101,14 @@ def chapter_text(row, src, srcpath):
             raise SystemExit('%s: heading %r has no chapter number' % (srcpath, title))
         if 'Chapter ' + m.group(1) != row['rendered']:
             raise SystemExit('%s: the heading says chapter %s but buildabook numbers it "%s"; the numbers in the text would be wrong' % (srcpath, m.group(1), row['rendered']))
-        head = '{{c:%s}} — %s' % (uuid, m.group(2))
+        head = '[[c:%s]] — %s' % (uuid, m.group(2))
     elif kind == 'chapter':
         m = re.match(r'^Appendix ([A-Z])\.\s+(.*)$', title)
         if not m:
             raise SystemExit('%s: heading %r has no appendix letter' % (srcpath, title))
         if 'Appendix ' + m.group(1) != row['rendered']:
             raise SystemExit('%s: the heading says appendix %s but buildabook numbers it "%s"' % (srcpath, m.group(1), row['rendered']))
-        head = '{{c:%s}} — %s' % (uuid, m.group(2))
+        head = '[[c:%s]] — %s' % (uuid, m.group(2))
     else:
         head = row['title']
     body = convert_links(body, srcpath)
@@ -113,7 +117,7 @@ def chapter_text(row, src, srcpath):
     body = re.sub(r'<a id="[^"]*"></a>', '', body)
     body = re.sub(r'(?m)^\*\*(Syntax|Encoding|Operation)\*\*\n', r'##### \1\n', body)      # a label that must stay with what it labels is a (sticky) heading in the book
     body = mark_sticky(body)           # the anchors of the dictionary pages are for the web
-    body = body.replace('{{', '{ {')
+    body = TOKEN.sub(r'\\[[', body)
     return '# %s\n\n%s' % (head, body)
 
 
@@ -130,7 +134,7 @@ def main():
             continue
         if kind == 'part':
             name = 'part-%s.md' % uuid
-            text = '# {{p:%s}} — %s\n' % (uuid, row['title'])
+            text = '# [[p:%s]] — %s\n' % (uuid, row['title'])
         else:
             path = src.get(uuid)
             if not path:

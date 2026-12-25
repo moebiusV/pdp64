@@ -1,4 +1,4 @@
-## {{#annex-level-from-vector}} The interrupt level follows from the vector number
+## [[sec:id10701-annex-level-from-vector|hide]] The interrupt level follows from the vector number
 
 **The decision.** An interrupt's priority level is the vector number divided by 32, so there are eight levels of 32 vectors each, and no table or register says which vector has which level.
 
@@ -56,4 +56,4 @@ A kernel cannot give vector 100 a level other than 3. To make a device less urge
 
 ### Where the manual states it
 
-{{r:vector-table-has-512-entries}} and {{r:there-are-eight-interrupt-priority}}.
+[[ref:id10269-vector-table-has-512-entries]] and [[ref:id10270-there-are-eight-interrupt-priority]].

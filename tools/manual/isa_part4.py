@@ -20,7 +20,7 @@ SP <- SP - 8 ; M[SP] <- address of the next instruction
 PC <- target''', NOFLAGS,
       'The store of the return address can fault (the memory faults of `CALL`): the instruction restarts whole, because the first half reads a register that the second half does not change.',
       notes='One of the four fused pairs: `MOV Rs, Rd` followed by `CALL target`, in one instruction. The target is a pc-relative field in parcels, measured from the first parcel of the fused instruction; the instruction is two parcels (a 16-bit field) or three (a 32-bit field), and the linker grows it from its shortest form like a `CALL` (`docs/relaxation.md`). **The assembler never fuses**: the compiler writes `MOVCALL` where it wants it. An instruction that writes two registers (`Rd` and the stack pointer) and stores to memory is a two-micro-operation instruction for an out-of-order core.',
-      cf='{{r:addressing-modes}} (the pc-relative operand and the relaxation), {{r:faults-and-restart-what-precise-means}} (restart after a fault).'),
+      cf='[[ref:id10509-addressing-modes]] (the pc-relative operand and the relaxation), [[ref:id10276-faults-and-restart-what-precise-means]] (restart after a fault).'),
     X('POPRET', 'branches', ['popret'], 'Pop a register and return', ['POPRET Rd'],
       '''Rd <- M[SP] ; SP <- SP + 8
 PC <- M[SP] ; SP <- SP + 8''', NOFLAGS, MEMX,
@@ -34,13 +34,13 @@ PC <- M[SP] ; SP <- SP + 8''', NOFLAGS, MEMX + ' A fault after some registers ha
       '''Rb <- Ra
 Rd <- Rc           ; in this order''', NOFLAGS, NONE,
       notes='`MOV Ra, Rb` followed by `MOV Rc, Rd`, fused. The four operands are 3-bit fields: only the eight hot registers (`R0 R1 R8 R2 SP R3 R9 R10`, the ABI table of the encoding) can be named, and the instruction takes one sixteenth of the first-parcel space, which is why the grammar gives it a prefix of four bits. If `Rb` is `Rc` the second move reads the new value, as two instructions would.',
-      cf='Appendix {{c:id03004|n}} (the hot-register tables).'),
+      cf='Appendix [[chap:id03004|n]] (the hot-register tables).'),
     # ---- selects
     X('MASK', 'alu', ['maskeqz', 'masknez'], 'Mask by a condition register', ['MASKEQZ Ra, Rc, Rd', 'MASKNEZ Ra, Rc, Rd'],
       '''MASKEQZ: Rd <- (Rc == 0) ? 0 : Ra
 MASKNEZ: Rd <- (Rc != 0) ? 0 : Ra''', NOFLAGS, NONE,
       notes='The branch-free select is adopted. `Rc` is tested whole, all 64 bits, so any non-zero value is true, and the latency is fixed. `Rd` may be `Ra` or `Rc`. A constant-time select `d = c ? a : b` is `MASKEQZ a, c, t`, `MASKNEZ b, c, d`, `BIS t, d`. The semantics are those of LoongArch `maskeqz` and `masknez` and of RISC-V Zicond (the crypto study states this from memory).',
-      cf='{{r:integer-arithmetic}} (SETCC), docs/crypto-secure-core.md section 2.'),
+      cf='[[ref:id10528-integer-arithmetic]] (SETCC), docs/crypto-secure-core.md section 2.'),
     X('BSEL', 'bits', ['bsel'], 'Bitwise select', ['BSEL Rm, Ra, Rb, Rd'],
       '''Rd <- (Rm AND Ra) OR (NOT Rm AND Rb)       ; bit by bit''', NOFLAGS, NONE,
       notes='One of the select instructions of the secure-core design, which I approved (the select instructions "looks good"); it is one of the stage 1 words of `docs/crypto-secure-core.md` section 3. `Ch(e, f, g)` of SHA-2 is `BSEL e, f, g`; `Maj(a, b, c)` is `BSEL (a XOR b), c, b`; a mask-controlled swap of two registers is two `BSEL`. Three sources and a destination: the four register fields of the three-operand group.'),
@@ -50,14 +50,14 @@ MASKNEZ: Rd <- (Rc != 0) ? 0 : Ra''', NOFLAGS, NONE,
 if t does not fit in 64 bits then abort at this instruction (vector CHECK), Rd unwritten
 else Rd <- t''', 'None written.', 'Aborts with the `CHECK` vector on signed overflow, with `EPC` at the instruction and the destination unwritten; a blind restart faults again unless the handler changed an operand.',
       notes='The fused add, subtract and multiply that check for overflow. The tables of the grammars hold the two-register form (`Rd <- Rd op Rs`, like `ADD`, `SUB`, `MUL`) and no immediate or memory form.',
-      cf='{{r:isa-system-instructions-exceptions}} (the check words), docs/study-proposals.md item 9.'),
+      cf='[[ref:id10581-isa-system-instructions-exceptions]] (the check words), docs/study-proposals.md item 9.'),
     X('CT', 'system', ['ctcc', 'ctcs', 'cthi', 'ctlos', 'cteq', 'ctne', 'ctge', 'ctlt', 'ctgt', 'ctle'],
       'Compare and trap', ['CT<cc> Rs, Rb', 'CT<cc> Rs, $imm12   ; CTCC, CTHI, CTEQ, CTNE only', 'CTEQ Rs  /  CTNE Rs   ; trap if zero, if not zero'],
       '''if Rs compared with the bound satisfies the condition cc then take the CHECK trap
     EPC <- address of this instruction''', NOFLAGS,
       'The `CHECK` trap (vector 16), when the condition holds. A fault: the instruction is annulled and `EPC` is its own address, so that the handler finds the site in the table of check sites (`__bug_table`) by address.',
       notes='The compare-and-trap of the run-time checks. The condition names are those of `CB<cc>`; `CTHIS` is `CTCC` and `CTLO` is `CTCS` as assembler aliases. `CTCC Ri, $n` traps when `Ri >= n` as an unsigned number, which is the check of an array index of length `n` (a negative index is a large unsigned number). The immediate form has 12 bits, zero-extended, for `CTCC`, `CTHI`, `CTEQ` and `CTNE`; the register form has all ten. `CTEQ Rs` and `CTNE Rs` with no bound are the trap-if-zero of the null check and the trap-if-not-zero of `BUG_ON`, one parcel. For every one the assembler writes a record into the section `__bug_table` (the 12-byte `struct bug_entry` of Linux with relative pointers: the address of the instruction, the file, the line, the flags with the kind of check in bits 5 to 7) from the directive `.chk KIND, "file", LINE`. The encodings are the prefix optimiser\'s.',
-      cf='{{r:isa-system-instructions-exceptions}} (the check words), docs/encoding-work/check-instructions.md.'),
+      cf='[[ref:id10581-isa-system-instructions-exceptions]] (the check words), docs/encoding-work/check-instructions.md.'),
     X('CHK2', 'system', ['chk2'], 'Two-bound check', ['CHK2 Rs, Rlo, Rhi'],
       '''if not (Rlo <= Rs < Rhi), signed, then take the CHECK trap
     EPC <- address of this instruction''', NOFLAGS,
@@ -71,7 +71,7 @@ MCPY.UR: each byte is read with the privilege of user mode (the page must be pre
 MCPY.UW: each byte is read as any kernel access is and written with the privilege of user mode (the page must have U = 1 and permit W)''', NOFLAGS,
       'The faults of the accesses; a fault on the user side has bit 15 of `ECAUSE` set, as a `.U` move does. A plain `MCPY` of a user page is a protection fault.',
       notes='The block copy of a copy-in (`MCPY.UR`) and of a copy-out (`MCPY.UW`): the user-memory guard is always on, and these two words are how a kernel block-copies to or from user memory. The registers are updated as for `MCPY`, so a fault leaves them at the byte that failed. There is no form with both sides user (a copy from a user page to a user page is not a kernel job) and none for `MMOV`, `MSET` and `MCMP`: a fill of user memory is a copy from a zero buffer.',
-      cf='{{r:user-memory-guard-and-system-calls}} (the user-memory guard).'),
+      cf='[[ref:id10321-user-memory-guard-and-system-calls]] (the user-memory guard).'),
     # ---- AES
     X('AESR', 'bits', ['aeses', 'aesesm', 'aesds', 'aesdsm'], 'AES round on a 128-bit block in two registers', ['AESES Ra, Rb, Rd', 'AESESM Ra, Rb, Rd', 'AESDS Ra, Rb, Rd', 'AESDSM Ra, Rb, Rd'],
       '''the 16 bytes of the block are Rb:Ra (Ra holds bytes 0 to 7, columns 0 and 1; Rb bytes 8 to 15)

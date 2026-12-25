@@ -27,7 +27,7 @@ def resolve(text, where='source'):
 
 # ---------------------------------------------------------------- the checks
 def slug(heading):
-    return re.sub(r'[^a-z0-9 -]', '', heading.lower()).replace(' ', '-')
+    return re.sub(r'[^a-z0-9 -]', '', re.sub(r'<a id="[^"]*"></a>', '', heading).lower()).replace(' ', '-')
 
 
 PARTS_LETTERS = ('H', 'I', 'J')       # the design notes assembled from fragments (docs/design/src/appendix-parts/)
@@ -192,11 +192,11 @@ def assemble_parts(texts, fragments, manual=None, labels=None):
         m = re.match(r'(\d\d)-', fn)
         if m:
             n = int(labels[fn]) if labels and labels.get(fn) else int(m.group(1))
-            h = re.search(r'(?m)^# \d+\. (.*)$', t)
+            h = re.search(r'(?m)^# \d+\. (.*?)(?:<a id="[^"]*"></a>)?$', t)
             titles['%02d' % n] = (str(n), 'Chapter %d' % n, h.group(1) if h else fn)
         a = re.match(r'appendix-[a-g]-(.*)\.md$', fn)
         if a and a.group(1) in OLD_LETTER:
-            h = re.search(r'(?m)^# (?:Appendix ([A-G])\. )?(.*)$', t)
+            h = re.search(r'(?m)^# (?:Appendix ([A-G])\. )?(.*?)(?:<a id="[^"]*"></a>)?$', t)
             old = OLD_LETTER[a.group(1)].upper()
             now = h.group(1) if h else None
             label = 'Appendix ' + old

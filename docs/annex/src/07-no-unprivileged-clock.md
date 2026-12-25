@@ -1,4 +1,4 @@
-## {{#annex-no-clock}} No unprivileged clock: a user program learns the time by asking
+## [[sec:id10700-annex-no-clock|hide]] No unprivileged clock: a user program learns the time by asking
 
 **The decision.** No instruction that a user program can run reads a clock, a counter or the number of the core it is on; the time comes from a system call, and the counter register is for the kernel.
 
@@ -54,4 +54,4 @@ No `rdtsc` and no `rdtime`. A timing loop in user mode, a profiler that counts c
 
 ### Where the manual states it
 
-{{r:every-instruction-that-reveals-or}}, with {{r:timer-is-two-system-registers}}.
+[[ref:id10343-every-instruction-that-reveals-or]], with [[ref:id10370-timer-is-two-system-registers]].

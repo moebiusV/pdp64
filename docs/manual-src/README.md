@@ -8,7 +8,7 @@ This directory is the one place where the hand-written text of the manual of the
 
 ## What is here
 
-`00-index.md` to `10-conclusion.md` and `appendix-a-...` to `appendix-e-...`: the chapters and the five appendices (A improvements, B glossary, C the ABI, D the assembler and the object format, E the evidence). The design notes (the former appendices B, G, H, I and J) are not here: their sources are in `docs/design/src/` and `tools/mkmanual.py` writes them to `docs/design/` (see `docs/design/README.md`). The generated regions (`<!-- entries:{{r:name}} -->` ... `<!-- /entries:{{r:name}} -->` in a section, and `<!-- notation -->`) are empty here; the generator fills them. Do not put text between those markers.
+`00-index.md` to `10-conclusion.md` and `appendix-a-...` to `appendix-e-...`: the chapters and the five appendices (A improvements, B glossary, C the ABI, D the assembler and the object format, E the evidence). The design notes (the former appendices B, G, H, I and J) are not here: their sources are in `docs/design/src/` and `tools/mkmanual.py` writes them to `docs/design/` (see `docs/design/README.md`). The generated regions (`<!-- entries:[[ref:id-name]] -->` ... `<!-- /entries:[[ref:id-name]] -->` in a section, and `<!-- notation -->`) are empty here; the generator fills them. Do not put text between those markers.
 
 ## The syntax of the source
 
@@ -17,29 +17,27 @@ There is one manual, so the source has no conditional text: no member blocks, no
 * Links that leave the manual are written relative to the generated manual (`docs/manual/`): `../pdp64-isa.md` reaches `docs/pdp64-isa.md`, `../../README.md` the root. Links inside the manual (`09-isa.md#...`, `dictionary/index.md`, `figures/...`) are as in the generated manual.
 * The book (`book/pdp64.pdf`) is made from the generated manual; `book/outline.txt` and `book/sources.txt` need a line for each chapter or appendix.
 
-## Numbers and cross-references: write names, never numbers
+## Numbers and cross-references: write ids, never numbers
 
-**No number is written in this directory.** The numbers of sections (`6.14`), numbered statements (`6.14.9`) and figures (`Figure 5.1`) are computed from the order of the text, and the numbers of chapters and appendices from the order of `book/outline.txt` (the same file buildabook reads). A section, a statement or a figure has a **name**, which is its identity; every citation is a token that names what it cites. `tools/mkmanual.py` replaces the tokens by the numbers while it assembles the manual, so `docs/manual/` (what GitHub shows, and what the book is made from) has real numbers and no token. Insert, delete or move a section, a statement or a whole chapter and every number and every citation follows on the next run; nothing is renumbered by hand. The code is `tools/manual/bookrefs.py`; `docs/encoding-work/numbering-migration-design.md` tells why it is built this way.
+**No number is written in this directory.** buildabook computes them (buildabook-chapter(5) and buildabook-outline(5) are the reference for the syntax): the numbers of sections (`6.14`), numbered statements (`6.14.9`) and figures (`5.1`) from the order of the text, those of chapters and appendices from the order of `book/outline.txt`. A section, a statement or a figure is declared with an **id** where it stands, and every citation is a token that names the id. `tools/mkmanual.py` has buildabook replace the tokens while it assembles the manual, so `docs/manual/` (what GitHub shows, and what the book is made from) has real numbers, links and no token. Insert, delete or move a section, a statement or a whole chapter and every number and every citation follows on the next run.
 
-A name is `[a-z0-9][a-z0-9-]*` and unique in the book. Write it from the first words of the heading or the statement (`kernel-modes`, `psw-has-three-modes`). **Once a name is committed it is not changed** (it is cited): a better name is made with `python3 tools/manual/rename_name.py OLD NEW docs/manual-src/*.md tools/manual/*.py tools/mkmanual.py`, which renames the definition and every citation.
+An id is `idNNNNN-name`: the number is the identity, the name after it is for the reader. `buildabook uuid sec name` (run in `tmp/manual-build`, or take the highest number in use plus one) gives the next. The name can be changed with `python3 tools/manual/rename_name.py OLD NEW docs/manual-src/*.md tools/manual/*.py tools/mkmanual.py`.
 
 | what | in the source | in the manual |
 |---|---|---|
-| chapter heading | `# {{c:id01006\|n}}. The kernel` (the uuid of the chapter in `book/outline.txt`) | `# 6. The kernel` |
-| appendix heading | `# Appendix {{c:id03004\|n}}. The ABI` | `# Appendix C. The ABI` |
-| section | `## {{#kernel-modes}} Modes and the status word` | `## 6.2 Modes and the status word` |
-| numbered subsection | `### {{#vm-walk}} The walk` (an item of its section, like a statement) | `### 6.7.3 The walk` |
-| statement | `**{{#psw-has-three-modes}}** There are three modes...` (at the start of a line) | `**6.2.1** There are three modes...` |
-| figure | `![{{#fig-psw}}The status word](figures/psw.svg)` | `![The status word](figures/psw.svg)`; its number is `5.1` for the first figure of chapter 5 |
-| citation | `section {{r:kernel-modes}}`, `(see {{r:psw-has-three-modes}})`, `Figure {{r:fig-psw}}` | `section 6.2`, `(see 6.2.1)`, `Figure 5.1` |
-| a chapter or an appendix in words | `chapter {{c:id01006\|n}}`, `appendix {{c:id03004\|n}}` | `chapter 6`, `appendix C` |
-| a link to a section | `[{{r:kernel-modes}}]({{u:kernel-modes}})` | `[6.2](06-kernel.md#62-modes-and-the-status-word)` |
-| the contents list of `00-index.md` | `{{n}}. [**Title**](file.md)` | `1. [**Title**](file.md)`, counted |
-| in a Python string of the generators | `'... (section {{r:name}})'`; for a home section `R('name')` in `tools/mkmanual.py` | the same |
+| chapter heading | `# [[chap:id01006\|n]]. The kernel` (the id of the chapter in `book/outline.txt`) | `# 6. The kernel` |
+| appendix heading | `# Appendix [[chap:id03004\|n]]. The ABI` | `# Appendix C. The ABI` |
+| section | `## [[sec:id10001-kernel-modes]] Modes and the status word` | `## 6.2 Modes and the status word` |
+| numbered subsection | `### [[sec:id10002-vm-walk]] The walk` (an item of its section, like a statement) | `### 6.7.3 The walk` |
+| statement | `**[[sec2:id10003-psw-has-three-modes]]** There are three modes...` (at the start of a line) | `**6.2.1** There are three modes...` |
+| figure | `![[[fig:id10004-fig-psw\|hide]]The status word](figures/psw.svg)` | `![The status word](figures/psw.svg)`; its number is `5.1` for the first figure of chapter 5 |
+| citation, as a link | `section [[ref:id10001-kernel-modes]]`, `Figure [[ref:id10004-fig-psw]]` | `section [6.2](#id10001)`, `Figure [5.1](...)` |
+| a chapter or an appendix in words | `chapter [[chap:id01006\|n]]` | `chapter 6` |
+| in a Python string of the generators | `'... (section [[ref:id10001-kernel-modes]])'`; for a home section its name, `R('name')` in `tools/mkmanual.py` | the same |
 
-The word before a citation (`section`, `statement`, `Figure`) is ordinary text. Unnumbered headings (`## Contents`, `### MOV`) and a number that is not a citation (a decimal, `FreeBSD 5.3`, a section of another document such as ``docs/pdp64-isa.md` section 7.2``) stay as they are. The statements and sections are the Nth marker of their chapter in the order of the file; a statement stands before nothing but its own section's text, and a section's statements are numbered from 1 again.
+The word before a citation (`section`, `statement`, `Figure`) is ordinary text. Unnumbered headings (`## Contents`, `### MOV`) and a number that is not a citation (a decimal, `FreeBSD 5.3`, a section of another document) stay as they are.
 
-The checks. `tools/mkmanual.py` stops, naming the file and the line, on a citation of a name that does not exist, a name defined twice, a `{{#name}}` where it has no number (anywhere but the start of a `##` or `###` heading, of a statement or of a figure line, or in a file that is not a chapter or an appendix of the outline) and a statement before the first section of its file. `tools/lint-literal-numbers.py` (in `tools/check-all.sh`) fails on a literal number that equals the number of an existing section, statement or figure and stands where a citation stands (after `section`, `statement`, `Figure`, `see`, `§` or an opening parenthesis): write the name. A number of another document that looks like a citation is allowed once in `tools/manual/literal-keep.txt`. `tools/mkmanual.py --check` also verifies the generated manual: the sections of each chapter are numbered 1 to n and the statements of each section 1 to n (a check of the resolver), every relative link names an existing file and, for a link into the manual, an existing heading, and every `section N.M` reference in the result names a section or statement that exists. The same check runs over the generated design notes of `docs/design/` (their own numbers `J.n.k`; the design notes still cite the manual by number, as it was when each note was written). `tools/mkbook.sh --check` compares the chapter, part and appendix numbers that the resolver computes with the numbers in buildabook's `number_map.csv`.
+The checks. `tools/mkmanual.py` stops with buildabook's message, naming the file and the line, on a citation of an id that is not there, an id declared twice, an id declared anywhere but the start of a `##` or `###` heading, of a statement or of a figure's line, and a statement before the first section of its chapter. `tools/lint-literal-numbers.py` (in `tools/check-all.sh`) fails on a literal number that equals the number of an existing section, statement or figure and stands where a citation stands (after `section`, `statement`, `Figure`, `see`, `§` or an opening parenthesis): cite the id. A number of another document that looks like a citation is allowed once in `tools/manual/literal-keep.txt`. `tools/mkmanual.py --check` also verifies the generated manual: the sections of each chapter are numbered 1 to n and the statements of each section 1 to n, every relative link names an existing file and, for a link into the manual, an existing anchor or heading, and every `section N.M` reference in the result names a section or statement that exists. The same check runs over the generated design notes of `docs/design/` (their own numbers `J.n.k`; the design notes still cite the manual by number, as it was when each note was written).
 
 ## The body, and what stays out of it
 
@@ -55,8 +53,8 @@ The checks. `tools/mkmanual.py` stops, naming the file and the line, on a citati
 ### Moving material out of the body (the steps)
 
 1. Cut the statement, section or paragraph from the chapter file. Never leave a stub, a "see appendix" sentence or a pointer to the design notes behind.
-2. Paste it into the fragment of that chapter and kind, `docs/design/src/appendix-parts/<NN>-<kind>.md` (the README of `docs/design/` describes the fragments). A statement keeps the number it had, written out, and gets a label: `**2.3.3** (moved from chapter 2) text...`; a section keeps its heading: `### 2.3 Title (moved from chapter 2)`. (The fragments are not in the computed numbering: they carry the numbers the matter had when it moved, and the marker `{{#name}}` is removed with the text.)
-3. Nothing is renumbered: the sections and statements that remain number themselves. A citation of the moved matter is a citation of a name that no longer exists, and `tools/mkmanual.py` stops on it, naming the file and the line: remove the sentence (step 4) or cite what remains.
+2. Paste it into the fragment of that chapter and kind, `docs/design/src/appendix-parts/<NN>-<kind>.md` (the README of `docs/design/` describes the fragments). A statement keeps the number it had, written out, and gets a label: `**2.3.3** (moved from chapter 2) text...`; a section keeps its heading: `### 2.3 Title (moved from chapter 2)`. (The fragments are not in the computed numbering: they carry the numbers the matter had when it moved, and the `[[sec...]]` marker is removed with the text.)
+3. Nothing is renumbered: the sections and statements that remain number themselves. A citation of the moved matter is a citation of an id that no longer exists, and `tools/mkmanual.py` stops on it, naming the file and the line: remove the sentence (step 4) or cite what remains.
 4. Remove from the body every sentence that discusses the moved matter. A proposal, a deferral, an open question and an alternative leave the chapter completely.
 5. Run `python3 tools/mkmanual.py`, then `python3 tools/mkmanual.py --check` and `tools/mkbook.sh --check`.
 
@@ -64,6 +62,8 @@ The checks. `tools/mkmanual.py` stops, naming the file and the line, on a citati
 
     python3 tools/mkmanual.py            write the manual and the design notes
     python3 tools/mkmanual.py --check    fail on any difference, stale file or broken number or link
-    python3 tools/check-manual-src.py    the tests of the assembly mechanism and of the computed numbers
-    python3 tools/lint-literal-numbers.py   fail on a number written where a citation by name belongs
+    python3 tools/check-manual-src.py    the tests of the assembly mechanism and that every citation resolves
+    python3 tools/lint-literal-numbers.py   fail on a number written where a citation belongs
     tools/mkbook.sh --check              the book checks (tools/mkbook.sh builds book/pdp64.pdf)
+
+buildabook is needed (on PATH, in `$BUILDABOOK`, or built in `../buildabook`).

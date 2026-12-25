@@ -57,17 +57,17 @@ Old code may also come from the TOPS-10 and TOPS-20 sources, the ITS sources and
 
 The pilot (`01-` to `14-`) takes entries from all of these. `PILOT-NOTES.md` says which sources each used and what could not be verified.
 
-## Numbering, and the tokens for now
+## Numbering and the tokens
 
-Sections and entries are numbered by buildabook, never by hand: **write names, never numbers**, as `docs/manual-src/README.md` describes. For now I use the syntax of the manual's source:
+Numbers come from buildabook, never typed by hand: **write ids, never numbers**, as `docs/manual-src/README.md` describes.
 
-| what | in the source |
+| what | in the source (`src/`) |
 |---|---|
-| an entry or a section (its identity) | `## {{#annex-sequential-consistency}} Title` |
-| a citation of an entry of the annex | `{{r:annex-sequential-consistency}}` |
-| a citation of a statement of the manual | `{{r:memory-is-sequentially-consistent}}` (the name of the statement in `docs/manual-src`) |
+| an entry (its identity) | `## [[sec:id10700-annex-name\|hide]] Title` (the next free id) |
+| a citation of an entry of the annex | `[[ref:id10700-annex-name]]`: written as a link with the entry's title |
+| a citation of a statement of the manual | `[[ref:id...-name]]` (the id in `docs/manual-src`): written as its number, linked to the chapter |
 
-A name is `[a-z0-9][a-z0-9-]*` and unique. An entry's name starts with `annex-` so that it cannot collide with a name of the manual. **The token syntax will be updated when the new version of buildabook lands** (with the Volume feature, a citation that crosses from one volume to the other will need its own form; the owner's request named the tokens `{{st:name}}` for a statement and `{{h:name}}` for a heading, which `docs/manual-src/README.md` does not define yet, so for now every citation is `{{r:name}}`). Until then `tools/mkmanual.py` writes the readable copy of each entry here from its source in `src/`: **edit `src/`, never the copies**, and run it again.
+An entry's name starts with `annex-`. The entries are not numbered. `tools/mkmanual.py` writes the readable copy of each entry here from its source in `src/`: **edit `src/`, never the copies**, and run it again.
 
 ## What is in this directory
 

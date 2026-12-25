@@ -1,6 +1,6 @@
 # Part 3. Interrupts and the timer
 
-## {{#annex-timer-deadline}} The timer as one absolute deadline, where zero means never and the interrupt is a level
+## [[sec:id10699-annex-timer-deadline|hide]] The timer as one absolute deadline, where zero means never and the interrupt is a level
 
 **The decision.** Time is a counter that only counts up and cannot be written (`TIME`), and one register per core holds an absolute deadline (`TIMECMP`); while the counter is at or past a deadline that is not zero, the core's timer line is asserted as a level, and a deadline of zero means never.
 
@@ -84,4 +84,4 @@ No periodic mode, no relative write, no write to the counter, no second clock. T
 
 ### Where the manual states it
 
-{{r:timer-is-two-system-registers}}.
+[[ref:id10370-timer-is-two-system-registers]].

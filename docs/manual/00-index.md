@@ -4,7 +4,7 @@
 
 **A PDF of the whole manual (the chapters, with every instruction, the reference tables and the appendices): [`book/pdp64.pdf`](../../book/pdp64.pdf).**
 
-**This is the manual of the pdp64, a 64-bit architecture with SMP support designed to be efficient with in-order and out-of-order implementations: what it is, why, and how each part works.** It is the statement of the architecture, arranged to be read straight through; every instruction has its complete entry in chapter 9. Section 1.8 says how its encoding was chosen.
+**This is the manual of the pdp64, a 64-bit architecture with SMP support designed to be efficient with in-order and out-of-order implementations: what it is, why, and how each part works.** It is the statement of the architecture, arranged to be read straight through; every instruction has its complete entry in chapter 9. Section [1.8](01-introduction.md#id10049) says how its encoding was chosen.
 
 ## Contents
 
@@ -18,7 +18,7 @@
 8. [**Vector work, AI and array languages: the device route**](08-vectors.md): what a vector or SIMD unit is and why the processor has none, what "GPU" means here, and how neural-network inference and the array languages APL and K are served by accelerator devices.
 9. [**The instruction set**](09-isa.md): how the opcode space is divided, the properties and principles of the architecture, the registers, the format, the addressing modes, and each group of instructions.
 10. [**Conclusion: from FPGA to silicon**](10-conclusion.md): the first implementation on an FPGA, the transistor budget, in-order cores that an out-of-order design can follow, the security aims, and the path to an OpenBSD you can log into.
-11. [**The instruction reference tables**](dictionary/index.md): the assembler aliases, the architectural constants (status word, vectors, page-table entry, system registers, conditions), and the lists of the mnemonics and the bit-layout chart of every leaf. The entry for each instruction (syntax, encoding drawing, operation, exceptions) is in chapter 9 in the section of its group, with the atomic instructions in section 9.13 and the system instructions in section 9.14.
+11. [**The instruction reference tables**](dictionary/index.md): the assembler aliases, the architectural constants (status word, vectors, page-table entry, system registers, conditions), and the lists of the mnemonics and the bit-layout chart of every leaf. The entry for each instruction (syntax, encoding drawing, operation, exceptions) is in chapter 9 in the section of its group, with the atomic instructions in section [9.13](09-isa.md#id10577) and the system instructions in section [9.14](09-isa.md#id10581).
 12. [**Appendix A. Possible improvements not decided on**](appendix-a-improvements.md): ideas that nobody has turned into a decision, with their benefits and costs.
 13. [**Appendix B. Glossary**](appendix-b-glossary.md): the manual's terms in one place, by architecture, kernel, devices and process.
 14. [**Appendix C. The ABI, version 1**](appendix-c-abi.md): data model, registers, arguments and results, variadic calls, position-independent code.

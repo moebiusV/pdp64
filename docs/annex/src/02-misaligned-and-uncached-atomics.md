@@ -1,4 +1,4 @@
-## {{#annex-misaligned-atomics}} A precise fault on a misaligned or uncached atomic: no split lock
+## [[sec:id10695-annex-misaligned-atomics|hide]] A precise fault on a misaligned or uncached atomic: no split lock
 
 **The decision.** An atomic instruction on a word that is not aligned to its size, or on memory that is not ordinary cached memory, does nothing except raise a precise fault.
 
@@ -54,4 +54,4 @@ A packed structure cannot hold a word that an atomic touches; the compiler align
 
 ### Where the manual states it
 
-{{r:atomic-word-must-be-naturally}} and {{r:atomic-memory-must-be-ordinary}}.
+[[ref:id10393-atomic-word-must-be-naturally]] and [[ref:id10394-atomic-memory-must-be-ordinary]].

@@ -43,14 +43,14 @@ The table has 512 entries of eight bytes at the physical address `VBR + 8 * vect
 | `LFAULT` | 7 | load from a page that is not mapped |
 | `SFAULT` | 8 | store to a page that is not mapped |
 | `IPROT` | 9 | instruction fetch denied by the page permissions |
-| `LPROT` | 10 | load denied by the page permissions, or by the colour check: the pointer's colour differs from the granule's (6.8.7) |
-| `SPROT` | 11 | store denied by the page permissions, or by the colour check (6.8.7) |
+| `LPROT` | 10 | load denied by the page permissions, or by the colour check: the pointer's colour differs from the granule's ([6.8.7](../06-kernel.md#id10302)) |
+| `SPROT` | 11 | store denied by the page permissions, or by the colour check ([6.8.7](../06-kernel.md#id10302)) |
 | `DIVZERO` | 12 | division by zero (`DIV`, `DIVU`, `MOD`, `MODU`) |
 | `BUSFAULT` | 13 | a read of non-existent memory (a precise abort) |
 | `LPAD` | 14 | an indirect transfer that did not land on `LPAD` (enforcement off in ABI version 1) |
 | `BPT` | 15 | the `BPT` instruction |
 | `CHECK` | 16 | a failed run-time check (the compare-and-trap, `CHK2`, `ADDV`, `SUBV`, `MULV`) |
-| `HEXIT` | 17 | the instruction exit of a guest, in the hypervisor's vector table only (6.17.16) |
+| `HEXIT` | 17 | the instruction exit of a guest, in the hypervisor's vector table only ([6.17.16](../06-kernel.md#id10357)) |
 | `GIFAULT` | 18 | a guest-physical instruction fault (stage 2), in the hypervisor's table only |
 | `GLFAULT` | 19 | a guest-physical load fault (stage 2), in the hypervisor's table only |
 | `GSFAULT` | 20 | a guest-physical store fault (stage 2), in the hypervisor's table only |
@@ -62,7 +62,7 @@ The table has 512 entries of eight bytes at the physical address `VBR + 8 * vect
 | `PCIE_INTB` | 161 | PCI Express interrupt pin B (level 5) |
 | `PCIE_INTC` | 162 | PCI Express interrupt pin C (level 5) |
 | `PCIE_INTD` | 163 | PCI Express interrupt pin D (level 5) |
-| `IOMMU` | 164 | the IOMMU unit's own interrupt, a wired line (level 5; 2.11.11) |
+| `IOMMU` | 164 | the IOMMU unit's own interrupt, a wired line (level 5; [2.11.11](../02-bus.md#id10121)) |
 | `TRAP_BASE` | 256 | `TRAP $n` enters vector 256 + n |
 | `COUNT` | 512 | the number of vectors; the table has this many eight-byte entries |
 
@@ -140,7 +140,7 @@ A non-leaf entry has `V` = 1 and `R` = `W` = `X` = 0 and points to the next tabl
 
 ## The hypervisor mode (6.17)
 
-The numbers of the exit-reason codes, the trap-control bits and the stage-2 register, from `spec/grammars.d/52-hypervisor-v1.hbnf`; the registers themselves are in the table of 6.17.7 and in the table of the system registers above, and the new vectors 17 to 20 in the table of the exception vectors. A number is a position, a width or a value, as the description of its rule says.
+The numbers of the exit-reason codes, the trap-control bits and the stage-2 register, from `spec/grammars.d/52-hypervisor-v1.hbnf`; the registers themselves are in the table of [6.17.7](../06-kernel.md#id10348) and in the table of the system registers above, and the new vectors 17 to 20 in the table of the exception vectors. A number is a position, a width or a value, as the description of its rule says.
 
 | Rule | Name | Number | What the rule is |
 |---|---|---|---|
@@ -202,7 +202,7 @@ The registers, bit numbers, command codes and fault codes of the unit, from `spe
 
 | Rule | Name | Number | What the rule is |
 |---|---|---|---|
-| `iommu-reg` | `id` | 0 | the registers of the unit, a byte offset each (2.11.10); the first eight are the common device pattern |
+| `iommu-reg` | `id` | 0 | the registers of the unit, a byte offset each ([2.11.10](../02-bus.md#id10120)); the first eight are the common device pattern |
 | `iommu-reg` | `control` | 8 |  |
 | `iommu-reg` | `status` | 16 |  |
 | `iommu-reg` | `ring-base` | 24 |  |
@@ -251,7 +251,7 @@ The registers, bit numbers, command codes and fault codes of the unit, from `spe
 | `iommu-caps-value` | `max-levels` | 5 | the values the model reports in CAPS |
 | `iommu-caps-value` | `pa-bits` | 40 |  |
 | `iommu-caps-value` | `tag-bits` | 16 |  |
-| `iommu-table` | `dir-entries` | 512 | the geometry of the device table (2.11.1) |
+| `iommu-table` | `dir-entries` | 512 | the geometry of the device table ([2.11.1](../02-bus.md#id10111)) |
 | `iommu-table` | `dir-entry-bytes` | 8 |  |
 | `iommu-table` | `leaf-entries` | 128 |  |
 | `iommu-table` | `leaf-entry-bytes` | 32 |  |
@@ -260,7 +260,7 @@ The registers, bit numbers, command codes and fault codes of the unit, from `spe
 | `iommu-table` | `min-levels` | 3 |  |
 | `iommu-table` | `max-levels` | 5 |  |
 | `iommu-dir` | `v` | 0 | the field of a directory entry (the rest: the page number of the leaf, `pte` field `ppn`) |
-| `iommu-dte-word` | `flags` | 0 | the byte offsets of the four words of a device entry (2.11.3) |
+| `iommu-dte-word` | `flags` | 0 | the byte offsets of the four words of a device entry ([2.11.3](../02-bus.md#id10113)) |
 | `iommu-dte-word` | `root-a` | 8 |  |
 | `iommu-dte-word` | `root-b` | 16 |  |
 | `iommu-dte-word` | `reserved` | 24 |  |
@@ -279,7 +279,7 @@ The registers, bit numbers, command codes and fault codes of the unit, from `spe
 | `iommu-stages` | `a` | 1 | the values of the stages field |
 | `iommu-stages` | `b` | 2 |  |
 | `iommu-stages` | `a-then-b` | 3 |  |
-| `iommu-cmd` | `op` | 0 | the fields of word 0 of a command (2.11.7) |
+| `iommu-cmd` | `op` | 0 | the fields of word 0 of a command ([2.11.7](../02-bus.md#id10117)) |
 | `iommu-cmd` | `rid` | 16 |  |
 | `iommu-cmd` | `domain` | 32 |  |
 | `iommu-cmd` | `guest` | 48 |  |
@@ -295,7 +295,7 @@ The registers, bit numbers, command codes and fault codes of the unit, from `spe
 | `iommu-op` | `inv-guest` | 3 |  |
 | `iommu-op` | `inv-all` | 4 |  |
 | `iommu-op` | `sync` | 5 |  |
-| `iommu-fault` | `cause` | 0 | the fields of word 0 of a fault record (2.11.6) |
+| `iommu-fault` | `cause` | 0 | the fields of word 0 of a fault record ([2.11.6](../02-bus.md#id10116)) |
 | `iommu-fault` | `stage` | 8 |  |
 | `iommu-fault` | `write` | 10 |  |
 | `iommu-fault` | `valid` | 62 |  |

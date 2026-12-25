@@ -1,4 +1,4 @@
-## {{#annex-guest-tag}} The guest tag is handed out by the hardware, and a number handed out again is a new generation
+## [[sec:id10702-annex-guest-tag|hide]] The guest tag is handed out by the hardware, and a number handed out again is a new generation
 
 **The decision.** The hypervisor does not choose a guest's tag: it writes the register that holds the second-stage root with a request bit set, and the hardware puts the next number of a 16-bit counter into the tag field, after discarding every translation and every IOMMU cache entry that carries that number.
 
@@ -66,4 +66,4 @@ The hypervisor cannot give two guests one tag to share translations, and cannot 
 
 ### Where the manual states it
 
-{{r:gtbr-holds-the-whole}} and {{r:each-translation-buffer-entry}}.
+[[ref:id10363-gtbr-holds-the-whole]] and [[ref:id10366-each-translation-buffer-entry]].

@@ -25,7 +25,7 @@ import isa_entries as D
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import grammars_d
 import assemble as ASM
-import bookrefs as BR
+import bookbuild as BB
 import memberprose as MP
 import isa_enc as ENCPROSE
 
@@ -63,33 +63,42 @@ EXEC = os.path.join(ROOT, 'common', 'pdp64exec.c')
 
 ANNEX = os.path.join(ROOT, 'docs', 'annex')                 # the annex, a second volume: generated entries, from the sources in src/
 ANNEXSRC = os.path.join(ANNEX, 'src')
-BOOK = BR.Book(os.path.join(ROOT, 'book', 'outline.txt'), os.path.join(ROOT, 'book', 'sources.txt'))   # the numbers of the manual (tools/manual/bookrefs.py)
+NUMBERS = []                                              # number_map.csv of buildabook, made once (numbers())
 
 
 def raw_sources():
-    """The files of docs/manual-src/ in the order of the book, with their tokens; BOOK.defs has the number of every section, statement and figure."""
+    """The files of docs/manual-src/ in the order of the book, with their citations still in them."""
     out = {}
     for fn in sorted(os.listdir(SRCDIR)):
         if fn.endswith('.md') and fn != 'README.md':
             out[fn] = ASM.resolve(open(os.path.join(SRCDIR, fn)).read(), 'docs/manual-src/' + fn)
-    order = [os.path.basename(f) for f in BOOK.file_uuid]
-    out = {fn: out[fn] for fn in sorted(out, key=lambda f: (order.index(f) if f in order else len(order), f))}
-    BOOK.number(out)
-    return out
+    order = list(BB.sources())
+    return {fn: out[fn] for fn in sorted(out, key=lambda f: (order.index(f) if f in order else len(order), f))}
+
+
+def numbers():
+    """the numbers buildabook gives the manual"""
+    if not NUMBERS:
+        NUMBERS.append(BB.Numbers(raw_sources()))
+    return NUMBERS[0]
 
 
 def labels():
     """file name of the manual -> its chapter number or appendix letter, from the outline (book/outline.txt, book/sources.txt)"""
-    return {fn: BOOK.chapter_label(fn) for fn in os.listdir(SRCDIR) if BOOK.chapter_label(fn)}
+    n = numbers()
+    return {fn: n.number(u) for fn, u in BB.sources().items() if n.kind.get(u) == 'chapter' and os.path.exists(os.path.join(SRCDIR, fn))}
+
+
+def ident(name):
+    """the id, with its slug, of a section or a statement of the manual (the home sections of the entries are named here)"""
+    if name not in numbers().ids:
+        raise SystemExit('no section or statement named %s in docs/manual-src/' % name)
+    return '%s-%s' % (numbers().ids[name], name)
 
 
 def R(name):
-    """the number of a section or a numbered statement of the manual, as a string, by its name: the order of the text decides (the home sections of the entries are named here)"""
-    if not BOOK.defs:
-        raw_sources()
-    if name not in BOOK.defs:
-        raise SystemExit('no section or statement named %s in docs/manual-src/' % name)
-    return BOOK.defs[name]['num']
+    """the number of a section or a numbered statement of the manual, as a string, by its name: the order of the text decides"""
+    return numbers().number(ident(name)[:7])
 
 
 def num(s):
@@ -412,28 +421,28 @@ VEC = {'reset': 'processor reset: the first instruction fetch', 'machine-check':
        'illegal': 'a reserved or undefined opcode, a reserved encoding or an unassigned system register', 'privileged': 'a system instruction executed outside kernel mode',
        'misaligned': 'an atomic, `PUSHX`, `POPX` or the operand of a vector block at an address that is not a multiple of its size, or `MCOL`, `MCOLRD` or `MCOLWR` with an address or a count that is not a multiple of its granule block (a plain load or store has no alignment fault)', 'noncanonical': 'a virtual address whose bits 59 to 39 differ from bit 38 (bits 63 to 60 are the colour of the pointer)',
        'ifault': 'instruction fetch from a page that is not mapped', 'lfault': 'load from a page that is not mapped', 'sfault': 'store to a page that is not mapped',
-       'iprot': 'instruction fetch denied by the page permissions', 'lprot': 'load denied by the page permissions, or by the colour check: the pointer\'s colour differs from the granule\'s ({{r:colour-fault-is-precise}})', 'sprot': 'store denied by the page permissions, or by the colour check ({{r:colour-fault-is-precise}})',
+       'iprot': 'instruction fetch denied by the page permissions', 'lprot': 'load denied by the page permissions, or by the colour check: the pointer\'s colour differs from the granule\'s ([[ref:id10302-colour-fault-is-precise]])', 'sprot': 'store denied by the page permissions, or by the colour check ([[ref:id10302-colour-fault-is-precise]])',
        'divzero': 'division by zero (`DIV`, `DIVU`, `MOD`, `MODU`)', 'busfault': 'a read of non-existent memory (a precise abort)', 'lpad': 'an indirect transfer that did not land on `LPAD` (enforcement off in ABI version 1)',
        'bpt': 'the `BPT` instruction', 'check': 'a failed run-time check (the compare-and-trap, `CHK2`, `ADDV`, `SUBV`, `MULV`)', 'irq-base': 'the first interrupt vector', 'timer': 'the timer interrupt (level 6)', 'console-in': 'console receive interrupt (level 4)',
        'console-out': 'console transmit interrupt (level 4)',
        'pcie-inta': 'PCI Express interrupt pin A of the model host bridge (level 5)', 'pcie-intb': 'PCI Express interrupt pin B (level 5)', 'pcie-intc': 'PCI Express interrupt pin C (level 5)', 'pcie-intd': 'PCI Express interrupt pin D (level 5)',
-       'hexit': 'the instruction exit of a guest, in the hypervisor\'s vector table only ({{r:exit-enters-the-hypervisor-through}})', 'gifault': 'a guest-physical instruction fault (stage 2), in the hypervisor\'s table only',
+       'hexit': 'the instruction exit of a guest, in the hypervisor\'s vector table only ([[ref:id10357-exit-enters-the-hypervisor-through]])', 'gifault': 'a guest-physical instruction fault (stage 2), in the hypervisor\'s table only',
        'glfault': 'a guest-physical load fault (stage 2), in the hypervisor\'s table only', 'gsfault': 'a guest-physical store fault (stage 2), in the hypervisor\'s table only',
-       'iommu': 'the IOMMU unit\'s own interrupt, a wired line (level 5; {{r:unit-own-interrupt}})', 'trap-base': '`TRAP $n` enters vector 256 + n', 'count': 'the number of vectors; the table has this many eight-byte entries'}
+       'iommu': 'the IOMMU unit\'s own interrupt, a wired line (level 5; [[ref:id10121-unit-own-interrupt]])', 'trap-base': '`TRAP $n` enters vector 256 + n', 'count': 'the number of vectors; the table has this many eight-byte entries'}
 PSWD = {'t': 'trace: take a trace trap after the next instruction', 'pri': 'interrupt priority level, 0 to 7', 'mode': 'current mode', 'prev': 'previous mode (the mode before the last exception)'}
 PTED = {'v': 'valid', 'r': 'readable', 'w': 'writable', 'x': 'executable', 'u': 'accessible from user mode', 'g': 'global: ignores the ASID', 'a': 'accessed (managed by software)', 'd': 'dirty (managed by software)', 'mt': 'memory type', 'ppn': 'physical page number: physical address bits 12 to 39, in place'}
 
 
 IOMMU_MEANING = {
-    'reg': 'the registers of the unit, a byte offset each ({{r:registers-are-64-bits-wide}}); the first eight are the common device pattern',
+    'reg': 'the registers of the unit, a byte offset each ([[ref:id10120-registers-are-64-bits-wide]]); the first eight are the common device pattern',
     'id': 'the value of the unit type and of the version in the ID register', 'id-field': 'the fields of the ID register',
     'control': 'the bits of CONTROL', 'status': 'the bits of STATUS (cmd-error, overflow and table-error are sticky: write one to clear)',
     'device': 'the fields of DEVICE, the device-table pointer', 'device-width': 'the width of the mode field', 'caps-width': 'the widths of the fields of CAPS that are wider than one bit', 'mode': 'the values of the mode field of DEVICE (blocked at reset)',
     'caps': 'the fields of CAPS', 'caps-value': 'the values the model reports in CAPS',
-    'dir': 'the field of a directory entry (the rest: the page number of the leaf, `pte` field `ppn`)', 'table': 'the geometry of the device table ({{r:device-is-identified}})', 'dte-word': 'the byte offsets of the four words of a device entry ({{r:device-entry-is-32-bytes}})',
+    'dir': 'the field of a directory entry (the rest: the page number of the leaf, `pte` field `ppn`)', 'table': 'the geometry of the device table ([[ref:id10111-device-is-identified]])', 'dte-word': 'the byte offsets of the four words of a device entry ([[ref:id10113-device-entry-is-32-bytes]])',
     'dte': 'the fields of word 0 of the device entry', 'dte-width': 'the widths of the fields of word 0 that are wider than one bit', 'stages': 'the values of the stages field',
-    'cmd': 'the fields of word 0 of a command ({{r:unit-cached-translations}})', 'cmd-width': 'the widths of those fields', 'cmd-bytes': 'the size of a command and the value that sync writes',
-    'op': 'the operations of a command', 'fault': 'the fields of word 0 of a fault record ({{r:unit-refuses-a-device}})', 'fault-width': 'the widths of those fields',
+    'cmd': 'the fields of word 0 of a command ([[ref:id10117-unit-cached-translations]])', 'cmd-width': 'the widths of those fields', 'cmd-bytes': 'the size of a command and the value that sync writes',
+    'op': 'the operations of a command', 'fault': 'the fields of word 0 of a fault record ([[ref:id10116-unit-refuses-a-device]])', 'fault-width': 'the widths of those fields',
     'fault-word': 'the byte offsets of the words of a fault record', 'fault-who': 'the fields of word 1 of a fault record', 'fault-bytes': 'the size of a fault record',
     'stage': 'the values of the stage field of a fault record', 'cause': 'the values of the cause field of a fault record'}
 DMATEST_MEANING = {'reg': 'the registers of the test function, a byte offset each', 'ctl': 'the bits of CONTROL', 'status': 'the bits of STATUS (write one to clear)', 'irq': 'the bit of IRQ',
@@ -449,8 +458,8 @@ HV_MEANING = {
 
 
 def hypervisor_section():
-    L = ['', '## The hypervisor mode ({{r:hypervisor-mode-the-rules}})', '',
-         'The numbers of the exit-reason codes, the trap-control bits and the stage-2 register, from `spec/grammars.d/52-hypervisor-v1.hbnf`; the registers themselves are in the table of {{r:registers-of-the-hypervisor}} and in the table of the system registers above, and the new vectors 17 to 20 in the table of the exception vectors. A number is a position, a width or a value, as the description of its rule says.', '',
+    L = ['', '## The hypervisor mode ([[ref:id10341-hypervisor-mode-the-rules]])', '',
+         'The numbers of the exit-reason codes, the trap-control bits and the stage-2 register, from `spec/grammars.d/52-hypervisor-v1.hbnf`; the registers themselves are in the table of [[ref:id10348-registers-of-the-hypervisor]] and in the table of the system registers above, and the new vectors 17 to 20 in the table of the exception vectors. A number is a position, a width or a value, as the description of its rule says.', '',
          '| Rule | Name | Number | What the rule is |', '|---|---|---|---|']
     for rule, items in SYS.items():
         if rule not in HV_MEANING:
@@ -461,7 +470,7 @@ def hypervisor_section():
 
 
 def iommu_section():
-    L = ['', '## The IOMMU ({{r:iommu-a-page-table-per-device}}) and the DMA test function of the model', '',
+    L = ['', '## The IOMMU ([[ref:id10110-iommu-a-page-table-per-device]]) and the DMA test function of the model', '',
          'The registers, bit numbers, command codes and fault codes of the unit, from `spec/grammars.d/51-iommu-v1.hbnf`. A number is a position, a width, a byte offset or a value, as the description of its rule says. The page-table entry of a device is the processor\'s (`pte` above).', '',
          '| Rule | Name | Number | What the rule is |', '|---|---|---|---|']
     for rule, items in SYS.items():
@@ -541,10 +550,10 @@ def slug(heading):
     return re.sub(r'[^a-z0-9 -]', '', heading.lower()).replace(' ', '-')
 
 
-def section_bounds(text, num):
-    m = re.search(r'(?m)^## %s .*$' % re.escape(num), text)
+def section_bounds(text, name):
+    m = re.search(r'(?m)^## \[\[sec:%s\]\] .*$' % re.escape(ident(name)), text)
     if not m:
-        raise SystemExit('no section %s' % num)
+        raise SystemExit('no section %s' % name)
     nxt = re.search(r'(?m)^## ', text[m.end():])
     end = m.end() + nxt.start() if nxt else len(text)
     return m, end
@@ -552,70 +561,77 @@ def section_bounds(text, num):
 
 def embed(text, key, body, after_heading=False):
     """Put `body` between the markers of `key` in the section; create the markers at the end of the section (or just after the heading)."""
-    num = key.split(':')[-1] if ':' in key else key
+    name = key.split(':', 1)[1] if key.startswith('entries:') else 'moves-conversions-and-address-formation'
+    if key.startswith('entries:'):
+        key = 'entries:[[ref:%s]]' % ident(name)
     open_m, close_m = '<!-- %s -->' % key, '<!-- /%s -->' % key
     block = '%s\n%s\n%s' % (open_m, body.strip('\n'), close_m)
     if open_m in text:
         a = text.index(open_m)
         b = text.index(close_m) + len(close_m)
         return text[:a] + block + text[b:]
-    sec = key.split(':')[1] if key.startswith('entries:') else R('moves-conversions-and-address-formation')
-    m, end = section_bounds(text, sec)
+    m, end = section_bounds(text, name)
     if after_heading:
         return text[:m.end()] + '\n\n' + block + text[m.end():]
     head = text[:end].rstrip('\n')
     return head + '\n\n' + block + '\n\n' + text[end:]
 
 
-def sources():
-    """The hand-written text of the manual: every file of docs/manual-src/, with its numbers and citations resolved."""
-    return {fn: BOOK.resolve(x, 'docs/manual-src/' + fn) for fn, x in raw_sources().items()}
-
-
-def design_notes(manual):
+def design_sources(manual):
     """The design notes: the hand-written text of docs/design/src/, proposed, deferred and open items assembled from the fragments of docs/design/src/appendix-parts/ (one file
-    per chapter and kind, titled from the chapters and appendices of `manual`).  Returns {file of docs/design/: text}."""
+    per chapter and kind, titled from the chapters and appendices of `manual`).  Returns {file of docs/design/src/: text}, its citations still in it."""
     out = {}
     for fn in sorted(os.listdir(DESIGNSRC)):
         if fn.endswith('.md'):
-            out[fn] = BOOK.resolve(ASM.resolve(open(os.path.join(DESIGNSRC, fn)).read(), 'docs/design/src/' + fn), 'docs/design/src/' + fn)
+            out[fn] = ASM.resolve(open(os.path.join(DESIGNSRC, fn)).read(), 'docs/design/src/' + fn)
     pdir = os.path.join(DESIGNSRC, 'appendix-parts')
-    frags = {fn: BOOK.resolve(open(os.path.join(pdir, fn)).read(), 'docs/design/src/appendix-parts/' + fn) for fn in sorted(os.listdir(pdir))} if os.path.isdir(pdir) else {}
+    frags = {fn: open(os.path.join(pdir, fn)).read() for fn in sorted(os.listdir(pdir))} if os.path.isdir(pdir) else {}
     probs = ASM.assemble_parts(out, frags, manual, labels())
     if probs:
         raise SystemExit('\n'.join(probs))
     unknown = set(out) - set(DESIGNFILES)
     if unknown:
         raise SystemExit('docs/design/src/: no output name for ' + ' '.join(sorted(unknown)))
-    return {DESIGNFILES[fn]: t for fn, t in out.items()}
+    return out
+
+
+def design_notes(manual_raw, manual):
+    """The design notes with their citations resolved (they cite the manual, so buildabook reads both).  Returns {file of docs/design/: text}."""
+    src = design_sources(manual)
+    done = BB.markdown(dict(manual_raw, **src), unlisted=sorted(src))
+    return {DESIGNFILES[fn]: relink(done[fn], '../manual/', manual_raw) for fn in src}
+
+
+def relink(text, prefix, manual):
+    """a link buildabook writes to another chapter names the file alone; a page in another directory needs the way there"""
+    return re.sub(r'\]\(([^()\s/#]+\.md)#', lambda m: '](%s%s#' % (prefix, m.group(1)) if m.group(1) in manual else m.group(0), text)
 
 
 def annex_pages():
-    """The entries of the annex: docs/annex/src/*.md with every name resolved.  A citation of an entry becomes a link with the entry's title; a citation of the manual becomes
-    its number, linked to the chapter.  The manual must have been numbered first.  Returns {file of docs/annex/: text}."""
+    """The entries of the annex: docs/annex/src/*.md with every citation resolved.  A citation of an entry becomes a link with the entry's title (buildabook cites by
+    number only, and the entries are not numbered, so this is done here); a citation of the manual becomes its number, as buildabook gives it, linked to the chapter.
+    Returns {file of docs/annex/: text}."""
     src = {fn: open(os.path.join(ANNEXSRC, fn)).read() for fn in sorted(os.listdir(ANNEXSRC)) if fn.endswith('.md')}
-    define = re.compile(r'^(##) \{\{#(annex-[a-z0-9-]+)\}\} (.*)$', re.M)
-    entries = {}
-    for fn, text in src.items():
-        for m in define.finditer(text):
-            if m.group(2) in entries:
-                raise SystemExit('docs/annex/src/%s: the name %s is defined twice' % (fn, m.group(2)))
-            entries[m.group(2)] = (fn, m.group(3).strip())
+    define = re.compile(r'^## \[\[sec:(id\d{5})-annex-[a-z0-9-]+\|hide\]\] (.*)$', re.M)
+    entries = {m.group(1): (fn, m.group(2).strip()) for fn, text in src.items() for m in define.finditer(text)}
+    nums = numbers()
+    home = {m.group(1): fn for fn, text in raw_sources().items() for m in re.finditer(r'\[\[(?:sec\d?|fig):(id\d{5})', text)}
 
     def cite(m, where):
-        name = m.group(1)
-        if name in entries:
-            return '[%s](%s)' % (entries[name][1], entries[name][0])
-        if name in BOOK.defs:
-            return '[%s](../manual/%s)' % (BOOK.defs[name]['num'], BOOK.defs[name]['file'])
-        raise SystemExit('%s: {{r:%s}}: no such name' % (where, name))
+        u = m.group(1)
+        if u in entries:
+            return '[%s](%s)' % (entries[u][1], entries[u][0])
+        if u in home:
+            return '[%s](../manual/%s)' % (nums.number(u), home[u])
+        raise SystemExit('%s: %s: no such entry' % (where, m.group(0)))
 
     out = {}
     for fn, text in src.items():
         where = 'docs/annex/src/' + fn
-        text = re.sub(r'\{\{r:([a-z0-9-]+)\}\}', lambda m: cite(m, where), define.sub(r'\1 \3', text))
-        if BR.leftover(text):
-            raise SystemExit('%s: unresolved %s' % (where, ' '.join(BR.leftover(text))))
+        text = re.sub(r'\[\[ref:(id\d{5})(?:-[a-z0-9-]*)?\]\]', lambda m: cite(m, where), define.sub(r'## \2', text))
+        left = re.findall(r'\[\[(?:ref|sec\d?|fig|chap):', text)
+        if left:
+            raise SystemExit('%s: unresolved %s' % (where, ' '.join(left)))
         out[fn] = '<!-- GENERATED by tools/mkmanual.py from %s: do not edit. -->\n\n%s' % (where, text)
     return out
 
@@ -721,10 +737,10 @@ def build():
     for e in ents:
         e['aliases'] = [a for a, t in alias_of.items() if t in e['names'] and a not in e['names']]
     # the entries, into the sections of the chapters
-    texts = sources()
+    texts = raw_sources()
     heads = {}
     for e in ents:
-        fn, sec = HOME[e['id']][0], R(HOME[e['id']][1])
+        fn, sec = HOME[e['id']]
         e2 = dict(e)
         e2['names'] = e['names'] + e['aliases']
         heads.setdefault((fn, sec), []).append(render_entry(e2))
@@ -737,8 +753,8 @@ def build():
     for _fn in texts:
         texts[_fn] = re.sub(r'@@COUNT:(\w+)@@', lambda m: '{:,}'.format(_count[m.group(1)]) if m.group(1) in _count else m.group(0), texts[_fn])
     # the official entries live in the instruction chapter; the chapters that give the rationale list them and link to them
-    for fn, sec, home in (('06-kernel.md', R('kernel-system-instructions-exceptions'), 'isa-system-instructions-exceptions'), ('07-smp.md', R('atomic-operations'), 'atomics-and-ordering')):
-        rows = ['**The instruction entries for this section are in chapter {{c:id01009|n}}, section %s:** each entry there is complete (syntax, encoding diagram, operation, exceptions, status); the commentary above gives the reasons and the use.' % R(home), '',
+    for fn, sec, home in (('06-kernel.md', 'kernel-system-instructions-exceptions', 'isa-system-instructions-exceptions'), ('07-smp.md', 'atomic-operations', 'atomics-and-ordering')):
+        rows = ['**The instruction entries for this section are in chapter [[chap:id01009|n]], section %s:** each entry there is complete (syntax, encoding diagram, operation, exceptions, status); the commentary above gives the reasons and the use.' % R(home), '',
                 '| Entry | Mnemonics |', '|---|---|']
         for e in ents:
             if HOME[e['id']] == ('09-isa.md', home):
@@ -747,16 +763,18 @@ def build():
         texts[fn] = embed(texts[fn], 'entries:' + sec, '\n'.join(rows))
     chapters = texts
     # slugs of the sections, for links
-    def sec_link(fn, sec):
-        m = re.search(r'(?m)^## %s (.*)$' % re.escape(sec), texts[fn])
-        return '../%s#%s' % (fn, slug('%s %s' % (sec, m.group(1))))
+    def title_of(fn, name):
+        return numbers().text(re.search(r'(?m)^## \[\[sec:%s\]\] (.*)$' % re.escape(ident(name)), texts[fn]).group(1))
+
+    def sec_link(fn, name):
+        return '../%s#%s' % (fn, slug('%s %s' % (R(name), title_of(fn, name))))
     # aliases
     EXPANDS = {'rol': ' with the count `$n` complemented to `$(64-n)` (a constant count only)', 'colset': ' with the fields `$60, $4` (a constant colour goes through `R12`)', 'colstrip': ' with the fields `$0, $60`'}
     SEQ = {'abs': '`MOV Rs, R12`, `SAR $63, R12`, `MOV Rs, Rd` (left out when `Rd` is `Rs`), `XOR R12, Rd`, `SUB R12, Rd`',
            'min': '`SETLT Ra, Rb, R12`, `NEG R12`, `BSEL R12, Ra, Rb, Rd`', 'minu': '`SETLO Ra, Rb, R12`, `NEG R12`, `BSEL R12, Ra, Rb, Rd`',
            'max': '`SETGT Ra, Rb, R12`, `NEG R12`, `BSEL R12, Ra, Rb, Rd`', 'maxu': '`SETHI Ra, Rb, R12`, `NEG R12`, `BSEL R12, Ra, Rb, Rd`'}
     A = ['# Assembler aliases', '', '[← dictionary index](index.md)', '',
-         'A mnemonic that assembles to another instruction (`FNEG.f32` and `FABS.f32` to an instruction with an operand of their own, and a `MOV` before it when the registers differ; `ROL` to `ROR` with the count complemented) or to a short fixed sequence of instructions (`ABS`, `MIN.s64`, `MIN.u64`, `MAX.s64` and `MAX.u64`, which write the scratch register `R12`). One mnemonic is one instruction (section {{r:idioms-restored-lost-and-replaced}}); the disassembler never prints an alias. A width and kind suffix (`MOV.s8`, `AADD.s32`, `ROR.s32`) is not an alias: it is the notation of the width and kind of one operation. The table ends with the explicit spellings that say what the bare name says (`MOV.s64` is `MOV`), and the spellings where the kind means nothing (`MOV.u8` as a store is `MOV.s8`).', '',
+         'A mnemonic that assembles to another instruction (`FNEG.f32` and `FABS.f32` to an instruction with an operand of their own, and a `MOV` before it when the registers differ; `ROL` to `ROR` with the count complemented) or to a short fixed sequence of instructions (`ABS`, `MIN.s64`, `MIN.u64`, `MAX.s64` and `MAX.u64`, which write the scratch register `R12`). One mnemonic is one instruction (section [[ref:id10599-idioms-restored-lost-and-replaced]]); the disassembler never prints an alias. A width and kind suffix (`MOV.s8`, `AADD.s32`, `ROR.s32`) is not an alias: it is the notation of the width and kind of one operation. The table ends with the explicit spellings that say what the bare name says (`MOV.s64` is `MOV`), and the spellings where the kind means nothing (`MOV.u8` as a store is `MOV.s8`).', '',
          '*Generated by `tools/mkmanual.py` from `spec/grammars.d`; do not edit.*', '', '| Written | Assembles to | Group |', '|---|---|---|']
     A.append('| `FNEG.f32` | `XOR` with the operand `$-2147483648` (after `MOV Rs, Rd` if the registers differ) | `alu` |')
     A.append('| `FABS.f32` | `AND` with the operand `$0x7FFFFFFF` (after `MOV Rs, Rd` if the registers differ) | `alu` |')
@@ -802,9 +820,7 @@ def build():
     for e in ents:
         where.setdefault(HOME[e['id']], []).append(e)
     for (fn, home), es in sorted(where.items(), key=lambda kv: [int(x) for x in R(kv[0][1]).split('.')] + [0]):
-        sec = R(home)
-        m = re.search(r'(?m)^## %s (.*)$' % re.escape(sec), texts[fn])
-        I.append('* [Section %s, %s](%s): %s' % (sec, m.group(1), sec_link(fn, sec), ', '.join('`%s`' % disp_words(e['names'])[0] for e in es)))
+        I.append('* [Section %s, %s](%s): %s' % (R(home), title_of(fn, home), sec_link(fn, home), ', '.join('`%s`' % disp_words(e['names'])[0] for e in es)))
     I.append('')
     I.append('## The tables')
     I.append('')
@@ -831,7 +847,7 @@ def build():
     files['index.md'] = '\n'.join(I)
     # the figures of chapter 9 that the text refers to by name, drawn from the grammars (the status word from spec/grammars.d/50-system-v1.hbnf)
     used = '\n'.join(texts.values())
-    usedD = '\n'.join(design_notes(texts).values())      # a figure that only a design note shows is written beside it, in docs/design/figures/
+    usedD = '\n'.join(design_sources(texts).values())      # a figure that only a design note shows is written beside it, in docs/design/figures/
     if 'figures/psw.svg' in used:
         fig('psw', 'The processor status word', LAY.psw_chart(SYS))
     for fname, (_alt, draw) in list(BUSFIGS.FIGURES.items()) + list(GFXFIGS.FIGURES.items()) + list(KERNFIGS.FIGURES.items()) + list(BOOTFIGS.FIGURES.items()) + list(DRVFIGS.FIGURES.items()) + list(INTROFIGS.FIGURES.items()) + list(VECFIGS.FIGURES.items()) + list(SMPFIGS.FIGURES.items()):     # the box-and-arrow figures of chapters 2 to 6 (tools/manual/busfigs.py, gfxfigs.py, bootfigs.py, drvfigs.py, kernfigs.py, vecfigs.py, smpfigs.py); not instruction encodings
@@ -839,16 +855,23 @@ def build():
             FIGS[fname + '.svg'] = draw()
         elif 'figures/%s.svg' % fname in usedD:
             DFIGS[fname + '.svg'] = draw()
-    for d in (files, chapters, FIGS, DFIGS):             # the tokens of the generated text (the entries, the dictionary, the figures)
+    for d in (files, chapters, FIGS, DFIGS):             # the generated text (the entries, the dictionary, the figures)
         for k in d:
             d[k] = resolve_measures(d[k], k)
             if '@@MEASURE' in d[k]:
                 raise SystemExit('%s: a @@MEASURE token that is not written correctly' % k)
-            d[k] = BOOK.resolve(d[k], k)
-            m = re.search(r'\{\{[#rcuan]\b.{0,40}', d[k])
-            if m:
-                raise SystemExit('%s: a token of the numbering syntax that is not written correctly: %s' % (k, m.group(0)))
-    return files, chapters
+    for d in (FIGS, DFIGS):
+        for k in d:
+            d[k] = numbers().text(d[k])
+    raw = dict(chapters)
+    done = BB.markdown(dict(chapters, **files))
+    chapters = {k: done[k] for k in chapters}
+    files = {k: relink(done[k], '../', raw) for k in files}
+    for k, v in list(files.items()) + list(chapters.items()):
+        m = re.search(r'\[\[(?:ref|chap|sec\d?|fig|ERROR):.{0,40}', v)
+        if m:
+            raise SystemExit('%s: a citation that was not resolved: %s' % (k, m.group(0)))
+    return files, chapters, raw
 
 
 def anchor_for(e):
@@ -900,7 +923,7 @@ def sync(base, rel, check, keep=None):
 def main():
     check = '--check' in sys.argv
     bad = False
-    files, chapters = build()
+    files, chapters, raw = build()
     if '--dropped' in sys.argv:
         for k, v in sorted(DROPPED.items()):
             print('%s: %d sentences of the original text left out' % (k, len(v)))
@@ -916,7 +939,7 @@ def main():
         print(pr)
         bad = True
     # the design notes: their numbers contiguous, their links and references with targets (the links into the manual too)
-    design = design_notes(sources())
+    design = design_notes(raw, chapters)
     foreign = {'../manual/' + n: anchors_of(t) for n, t in rel.items() if n.endswith('.md')}
     drel = dict(design)
     for name, text in DFIGS.items():
@@ -936,6 +959,6 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except BR.RefError as e:              # an unknown or doubly defined name, a marker where it has no number: the message says which file and line
+    except BB.BookError as e:             # what buildabook says: an id that is not there or is declared twice, with the file and the line
         print('mkmanual: ' + str(e))
         sys.exit(1)

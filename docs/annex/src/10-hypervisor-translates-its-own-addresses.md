@@ -1,4 +1,4 @@
-## {{#annex-hypervisor-own-translation}} The hypervisor level translates its own addresses, the way Arm's host extension does
+## [[sec:id10703-annex-hypervisor-own-translation|hide]] The hypervisor level translates its own addresses, the way Arm's host extension does
 
 **The decision.** At the hypervisor level the ordinary registers (`PTBR`, `ASID`, `MMUCTL`, `VBR`, `EPC`, `EPSW`, `EVA`, `ECAUSE`, `R14`, `DP`) mean the hypervisor's own, so an ordinary pdp64 kernel can run there unmodified, with its own page tables, tag 0 and one stage.
 
@@ -53,4 +53,4 @@ A guest cannot host guests. Its use of a hypervisor register is an exit, and nes
 
 ### Where the manual states it
 
-{{r:hypervisor-level-translates-its-own}} and {{r:while-h-is-1-hypervisor-registers}}.
+[[ref:id10346-hypervisor-level-translates-its-own]] and [[ref:id10345-while-h-is-1-hypervisor-registers]].

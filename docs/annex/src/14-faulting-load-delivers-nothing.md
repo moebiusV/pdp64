@@ -1,6 +1,6 @@
 # Part 8. The security corpus
 
-## {{#annex-faulting-load}} A load that faults delivers no data: the Meltdown rule, checked by a probe
+## [[sec:id10707-annex-faulting-load|hide]] A load that faults delivers no data: the Meltdown rule, checked by a probe
 
 **The decision.** A load that takes a fault delivers nothing: its destination register keeps its old value, and no later instruction can use a value that the failed access produced; the security corpus holds a small program that checks this and exits with status 0 only if the machine does as the rule says.
 
@@ -62,4 +62,4 @@ No design that forwards a load's data early and checks late. No hardware shortcu
 
 ### Where the manual states it
 
-{{r:every-instruction-can-be-restarted}}; the probes are listed in `docs/security-corpus.md` as SEC-B17 (this one) and its neighbours.
+[[ref:id10483-every-instruction-can-be-restarted]]; the probes are listed in `docs/security-corpus.md` as SEC-B17 (this one) and its neighbours.

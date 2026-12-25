@@ -124,12 +124,12 @@ def fig_pte():
          ('G', 'global: the entry ignores the address-space number'),
          ('A  D', 'accessed, dirty: set by the kernel, never by the hardware; a clear bit is a page fault'),
          ('MT', 'memory type, the number is the strictness: 0 normal cached, 1 normal uncached, 2 device weakly ordered, 3 device strongly ordered'),
-         ('C', 'coloured: every access to the page compares the pointer\'s colour with the granule\'s (section {{r:granule-colours}})'),
+         ('C', 'coloured: every access to the page compares the pointer\'s colour with the granule\'s (section [[ref:id10295-granule-colours]])'),
          ('rsvd', 'bit 11 and bits 40-63 must be zero; a set bit is a page fault (for a 40-bit physical address)')]
     for i, (k, v) in enumerate(d):
         c.text(24, 132 + i * 22, k, 11, 'start', bold=True, mono=True)
         c.text(90, 132 + i * 22, v, 10, 'start', '#222')
-    c.text(20, 314, 'Bit positions are those of statement {{r:page-table-entry-is-64}}; bits 0 to 7 are in the same places as in RISC-V.', 9, 'start', '#555')
+    c.text(20, 314, 'Bit positions are those of statement [[ref:id10290-page-table-entry-is-64]]; bits 0 to 7 are in the same places as in RISC-V.', 9, 'start', '#555')
     return c.svg()
 
 
@@ -170,7 +170,7 @@ def fig_tlb():
     c.box(20, 252, 150, 34, 'page fault', PINK, 11, bold=True, sub='no valid entry, or A/D clear')
     c.line([(210, 269), (170, 269)], arrow=True, dash=True)
     c.text(20, 312, 'TLBI rN drops the entry for one page (this ASID and the global ones); TLBIA drops all; both reach every core; TLBSYNC waits until all have finished.', 9, 'start', '#444')
-    c.text(20, 326, 'The size and organisation are the implementation\'s choice (section {{r:accessed-dirty-tlb-and-asids}}).', 9, 'start', '#444')
+    c.text(20, 326, 'The size and organisation are the implementation\'s choice (section [[ref:id10310-accessed-dirty-tlb-and-asids]]).', 9, 'start', '#444')
     return c.svg()
 
 
@@ -210,7 +210,7 @@ def fig_exception():
         c.box(vx + 140, y, 200, 28, d, GREY if i % 2 else '#fff', 9)
     c.line([(vx + 90, 58), (vx + 115, 58), (vx + 115, 88)], arrow=True)
     c.text(vx + 90, 326, 'entry n is at VBR + 8 x n; ECAUSE = n', 9, 'start', '#444')
-    c.text(vx + 90, 339, 'the vectors in full: statement {{r:vector-table-has-512-entries}}', 9, 'start', '#444')
+    c.text(vx + 90, 339, 'the vectors in full: statement [[ref:id10269-vector-table-has-512-entries]]', 9, 'start', '#444')
     return c.svg()
 
 

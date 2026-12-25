@@ -62,7 +62,7 @@ def fig_store_buffer():
     c.line([(525, 158), (525, 207), (440, 207)], arrow=True, dash=True)
     c.text(345, 244, 'the outcome r0 = 0 and r1 = 0 needs both loads to pass both stores', 10, 'middle', '#333')
     c.text(345, 260, 'a plain store buffer lets them: that is total store order (x86, SPARC)', 10, 'middle', '#a33', bold=True)
-    c.text(345, 276, 'the pdp64 forbids it: a load waits for older stores, or is replayed ({{r:store-buffer-is-allowed-provided}}, {{r:sequential-consistency-on-a-speculative}})', 10, 'middle', '#2a6a2a', bold=True)
+    c.text(345, 276, 'the pdp64 forbids it: a load waits for older stores, or is replayed ([[ref:id10398-store-buffer-is-allowed-provided]], [[ref:id10414-sequential-consistency-on-a-speculative]])', 10, 'middle', '#2a6a2a', bold=True)
     return c.svg()
 
 
@@ -90,7 +90,7 @@ def fig_coherence():
     c.box(210, 262, 210, 40, 'virtio device (DMA)', GREEN, 11, sub='buffers uncached; explicit hand-off')
     c.line([(315, 196), (315, 262)], arrow=False, dash=True)
     c.text(440, 275, 'a device is not snooped: its buffers are', 9, 'start', '#555')
-    c.text(440, 288, 'uncached and handed over by a fence ({{r:dma-device-is-the-opposite}})', 9, 'start', '#555')
+    c.text(440, 288, 'uncached and handed over by a fence ([[ref:id10408-dma-device-is-the-opposite]])', 9, 'start', '#555')
     return c.svg()
 
 
@@ -111,8 +111,8 @@ def fig_percpu():
         c.line([(275, y + 12), (440, y + 12)], arrow=True)
         c.line([(275, y + 31), (440, y + 31)], arrow=True, dash=True)
     c.text(20, 234, 'a field of this core\'s structure: MOV d(DP), Rd, a six-byte load; no search, no swapgs, no reserved register', 10, 'start', '#333')
-    c.text(20, 250, 'an interrupt that arrives in user mode finds this core\'s kernel R14 and DP already in place ({{r:stack-pointer-is-banked}}, {{r:modes-and-the-status-word}})', 10, 'start', '#333')
-    c.text(20, 266, 'MFSR of CPUID gives the core number, which no program can compute ({{r:mfcpuid-returns-the-number}})', 10, 'start', '#333')
+    c.text(20, 250, 'an interrupt that arrives in user mode finds this core\'s kernel R14 and DP already in place ([[ref:id10420-stack-pointer-is-banked]], [[ref:id10254-modes-and-the-status-word]])', 10, 'start', '#333')
+    c.text(20, 266, 'MFSR of CPUID gives the core number, which no program can compute ([[ref:id10417-mfcpuid-returns-the-number]])', 10, 'start', '#333')
     return c.svg()
 
 
@@ -133,7 +133,7 @@ def fig_shootdown():
     c.text(365, 174, 'a core that is running with interrupts masked is still', 9, 'start', '#555')
     c.text(365, 187, 'reached: the hardware delivers the invalidate, not an interrupt', 9, 'start', '#555')
     c.text(365, 215, 'the kernel half is global or window-mapped, so a kernel', 9, 'start', '#555')
-    c.text(365, 228, 'mapping never takes part in a shootdown ({{r:address-space-tag-makes}})', 9, 'start', '#555')
+    c.text(365, 228, 'mapping never takes part in a shootdown ([[ref:id10419-address-space-tag-makes]])', 9, 'start', '#555')
     return c.svg()
 
 

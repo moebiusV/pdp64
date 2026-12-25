@@ -1,6 +1,6 @@
 # Part 2. Translation and the TLB
 
-## {{#annex-stricter-type-wins}} When two stages disagree about a page's memory category, the stricter one wins
+## [[sec:id10705-annex-stricter-type-wins|hide]] When two stages disagree about a page's memory category, the stricter one wins
 
 **The decision.** Each page says how the memory system may treat it (the **memory type**: cached 0, uncached 1, device weakly ordered 2, device strongly ordered 3), and when a guest's table and the hypervisor's table give different types for one access, the stricter of the two is used. The codes are numbered in the order of strictness, so the stricter is simply the larger number: the type of the access is the maximum of the two.
 
@@ -53,4 +53,4 @@ No override mode (Arm's `FWB`): the hypervisor cannot make a guest's stricter ch
 
 ### Where the manual states it
 
-{{r:memory-type-of-a-page}} and, for the rule's effect on atomics, {{r:atomic-memory-must-be-ordinary}}.
+[[ref:id10293-memory-type-of-a-page]] and, for the rule's effect on atomics, [[ref:id10394-atomic-memory-must-be-ordinary]].

@@ -24,7 +24,7 @@ for l in front:
     if l.startswith('## Contents'): skip = True; continue
     if l.startswith('## ') and skip: skip = False
     if not skip: fm.append(l)
-clean = lambda s: s.replace('{{', '{ {')
+clean = lambda s: s.replace('[[', '[ [')
 shutil.rmtree(build, ignore_errors=True)
 os.makedirs(os.path.join(build, 'chapters'))
 outline, filemap = ['n:id00001    About this ledger', '', 'c:label:Chapter', 'c:number:arabic'], ['id00001:about.md']
@@ -33,7 +33,7 @@ for i, (name, ls) in enumerate(chaps, 1):
     u = 'id%05d' % (1000 + i)
     outline.append('c:%s    %s' % (u, re.sub(r'\s*\(\d+\)$', '', name) if False else name))
     fn = 'c-%s.md' % u
-    open(os.path.join(build, 'chapters', fn), 'w').write('# {{c:%s}} — %s\n' % (u, name) + clean('\n'.join(ls)) + '\n')
+    open(os.path.join(build, 'chapters', fn), 'w').write('# [[c:%s]] — %s\n' % (u, name) + clean('\n'.join(ls)) + '\n')
     filemap.append('%s:%s' % (u, fn))
 open(os.path.join(build, 'outline.txt'), 'w').write('\n'.join(outline) + '\n')
 open(os.path.join(build, 'filemap.txt'), 'w').write('\n'.join(filemap) + '\n')

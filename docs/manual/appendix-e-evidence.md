@@ -4,7 +4,7 @@
 
 **The manual states decisions; these are the documents that hold the evidence, the surveys and the long arguments they were drawn from.** Each is a document of the repository, not a chapter of this manual, and each says in its own opening what it is based on and what it did not check. They are listed with what they hold; the *Why it is here* paragraphs of the instruction entries and the *Impact* lines cite them.
 
-## E.1 The architecture, in full
+## E.1 The architecture, in full<a id="id10685"></a>
 
 | Document | What it holds |
 |---|---|
@@ -17,14 +17,14 @@
 | [`abi.md`](../abi.md) and [`asm-syntax.md`](../asm-syntax.md) | the ABI and the assembly language (appendices C and D are drawn from them) |
 | [`roadmap.md`](../roadmap.md) | the order of work from the present toolchain to an OpenBSD that can be logged into |
 
-## E.2 The record of decisions
+## E.2 The record of decisions<a id="id10686"></a>
 
 | Document | What it holds |
 |---|---|
 | [`decisions-pending.md`](../decisions-pending.md) | every open decision, with the need, five options, the survey of what other systems do and what the PDP-11 and VAX did |
 | [`fact-check-2026-10-22.md`](../fact-check-2026-10-22.md) | the comparison of statements about the outside world with a source where one could be read; the claims it could not check are marked "not confirmed" in the manual |
 
-## E.3 Measurements and surveys
+## E.3 Measurements and surveys<a id="id10687"></a>
 
 | Document | What it holds |
 |---|---|
@@ -40,11 +40,11 @@
 
 The data behind the tables is in `docs/codegen-data/`, the generators are in `tools/`, and the sources of the design discussions are `chat01.txt` and the archive of the working session.
 
-## E.4 The encoding: the measurements
+## E.4 The encoding: the measurements<a id="id10688"></a>
 
-**E.4.1** The encoding, the compiler, the assembler, the linker, the simulator and the timing model were built and measured together; the sources of the numbers below are [`encoding-proposal.md`](../encoding-proposal.md) (the study, sections 6 and 12) and [`encoding-work/integration.md`](../encoding-work/integration.md) (section 4 is the final table, made on the integrated tree), with the reports of each phase in [`encoding-work/`](../encoding-work/README.md). Relaxation is on by default; the model of timing is an in-order toy with ideal memory (128 exact checks of its own pipeline), not hardware.
+**E.4.1** The encoding, the compiler, the assembler, the linker, the simulator and the timing model were built and measured together; the sources of the numbers below are [`encoding-proposal.md`](../encoding-proposal.md) (the study, sections 6 and 12) and [`encoding-work/integration.md`](../encoding-work/integration.md) (section 4 is the final table, made on the integrated tree), with the reports of each phase in [`encoding-work/`](../encoding-work/README.md). Relaxation is on by default; the model of timing is an in-order toy with ideal memory (128 exact checks of its own pipeline), not hardware.<a id="id10689"></a>
 
-**E.4.2** The static size on the 841-file corpus (instruction bytes from `as64 --stats`):
+**E.4.2** The static size on the 841-file corpus (instruction bytes from `as64 --stats`):<a id="id10690"></a>
 
 | | pdp64 |
 |---|---:|
@@ -57,7 +57,7 @@ The data behind the tables is in `docs/codegen-data/`, the generators are in `to
 
 Relaxation shortens the text of the objects by 45,008 bytes. The corpus stub places the symbols right behind each file, so the saving is an upper bound for the reach of the 4-byte call.
 
-**E.4.3** Six large programs (lz4, zlib, Lua and three BearSSL kernels, linked with a stand-in C library, run on the simulator; all print exactly the host's output), totals:
+**E.4.3** Six large programs (lz4, zlib, Lua and three BearSSL kernels, linked with a stand-in C library, run on the simulator; all print exactly the host's output), totals:<a id="id10691"></a>
 
 | | pdp64 |
 |---|---:|
@@ -70,7 +70,7 @@ Relaxation shortens the text of the objects by 45,008 bytes. The corpus stub pla
 
 Linking the same objects with `--no-relax` instead of the default makes the linked text 1.65% larger and changes the bytes executed by 0.4%.
 
-**E.4.4** The timing model (in order, ideal memory, no branch predictor; issue width 1 or 2, fetch window W bytes a cycle; the pdp64 pays one cycle of length-decode latency on a taken branch and a refill), all six programs summed:
+**E.4.4** The timing model (in order, ideal memory, no branch predictor; issue width 1 or 2, fetch window W bytes a cycle; the pdp64 pays one cycle of length-decode latency on a taken branch and a refill), all six programs summed:<a id="id10692"></a>
 
 | model | pdp64 |
 |---|---:|
@@ -81,5 +81,5 @@ Linking the same objects with `--no-relax` instead of the default makes the link
 
 At four bytes a cycle and above the programs are bound by execution and not by fetch (widening the fetch from 4 to 16 bytes a cycle takes 1.0% off the cycles at issue width 1); the saving in cycles is the saving in instructions, and the saving in bytes buys nothing at those widths.
 
-**E.4.5** What these measurements do not establish: the timing is one sweep of an in-order model with ideal memory; the cache variants were not re-run on the final compiler; the 3-parcel `CBCC` and the other form choices were trained on the corpus and not on the six programs, so a profile-tuned variant was not tried; one corpus file does not link in the stub measurement (a 64-bit constant used as a displacement); the compiler does not load a packed field with one plain load at an address that is not aligned (the unaligned-access idiom is 10% of the instructions of lz4), `MULH`-based division by 64-bit constants, loop-invariant motion or live-range splitting; the atomics, a number of cryptographic words, `MVAL`, `UTF8DEC` and `UTF8ENC` are not implemented in the reference executor.
+**E.4.5** What these measurements do not establish: the timing is one sweep of an in-order model with ideal memory; the cache variants were not re-run on the final compiler; the 3-parcel `CBCC` and the other form choices were trained on the corpus and not on the six programs, so a profile-tuned variant was not tried; one corpus file does not link in the stub measurement (a 64-bit constant used as a displacement); the compiler does not load a packed field with one plain load at an address that is not aligned (the unaligned-access idiom is 10% of the instructions of lz4), `MULH`-based division by 64-bit constants, loop-invariant motion or live-range splitting; the atomics, a number of cryptographic words, `MVAL`, `UTF8DEC` and `UTF8ENC` are not implemented in the reference executor.<a id="id10693"></a>
 

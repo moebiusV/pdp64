@@ -1,6 +1,6 @@
 # Part 1. Memory model and atomics
 
-## {{#annex-sequential-consistency}} Sequential consistency: no fences, and no second spelling of the atomics
+## [[sec:id10694-annex-sequential-consistency|hide]] Sequential consistency: no fences, and no second spelling of the atomics
 
 **The decision.** I keep memory **sequentially consistent**: the result of any run on several cores is as if all their loads and stores happened in one order that respects each program's own order.
 
@@ -72,4 +72,4 @@ A program cannot ask for a weaker order to go faster; there is no relaxed load. 
 
 ### Where the manual states it
 
-{{r:memory-is-sequentially-consistent}}, {{r:isa-memory-is-sequentially-consistent}}, {{r:memory-is-sequentially-consistent-per}}, {{r:abi-says-nothing-about-memory}} and {{r:atomic-group-atom-holds-cas}}.
+[[ref:id10397-memory-is-sequentially-consistent]], [[ref:id10485-isa-memory-is-sequentially-consistent]], [[ref:id10402-memory-is-sequentially-consistent-per]], [[ref:id10401-abi-says-nothing-about-memory]] and [[ref:id10578-atomic-group-atom-holds-cas]].

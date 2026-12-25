@@ -1,4 +1,4 @@
-# {{#annex-template}} The template of an entry
+# The template of an entry
 
 <!-- {% raw %} -->
 
@@ -6,7 +6,7 @@ This file is the template. Copy it, give the entry a name that starts with `anne
 
 ---
 
-## {{#annex-NAME}} Title: the pattern, in a few plain words
+## [[sec:idNNNNN-annex-NAME]] Title: the pattern, in a few plain words
 
 **The decision.** One sentence, in the first person plural or singular: "I keep ...", "the hardware does ...".
 
@@ -50,7 +50,7 @@ What a programmer can no longer do, and what to do instead.
 
 ### Where the manual states it
 
-`{{r:name-of-the-statement}}` (and the other statements that carry it).
+`[[ref:idNNNNN-name-of-the-statement]]` (and the other statements that carry it).
 
 ---
 

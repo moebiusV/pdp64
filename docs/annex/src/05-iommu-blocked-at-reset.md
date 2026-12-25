@@ -1,4 +1,4 @@
-## {{#annex-iommu-blocked}} The IOMMU blocked at reset, with no bypass: a device reaches nothing until it is given something
+## [[sec:id10698-annex-iommu-blocked|hide]] The IOMMU blocked at reset, with no bypass: a device reaches nothing until it is given something
 
 **The decision.** The unit that translates and checks a device's memory accesses (the IOMMU) is blocked at reset, has no bypass or pass-through mode at all, fails closed on any bad table, and refuses a device's write to a system register or to the hypervisor's tables.
 
@@ -51,4 +51,4 @@ A driver cannot say "trust this device"; there is no pass-through. A device used
 
 ### Where the manual states it
 
-{{r:device-is-identified}}, {{r:device-entry-is-32-bytes}}, {{r:unit-refuses-a-device}} and {{r:write-that-raises-a-device}}.
+[[ref:id10111-device-is-identified]], [[ref:id10113-device-entry-is-32-bytes]], [[ref:id10116-unit-refuses-a-device]] and [[ref:id10080-write-that-raises-a-device]].

@@ -1,6 +1,6 @@
 # Part 9. Memory safety
 
-## {{#annex-granule-colours}} Colours on memory and on pointers: an overflow, a stale pointer and a double free each fault where they happen
+## [[sec:id10708-annex-granule-colours|hide]] Colours on memory and on pointers: an overflow, a stale pointer and a double free each fault where they happen
 
 **The decision.** I give every 16-byte piece of coloured memory a 4-bit colour and every pointer the same 4 bits in its top bits, and a load or store whose pointer colour differs from the colour of the memory it touches faults before it changes anything.
 
@@ -66,4 +66,4 @@ What colouring does not catch: an overflow inside the last 16-byte piece of a bl
 
 ### Where the manual states it
 
-{{r:memory-has-a-colour}}, {{r:colour-0-and-15}}, {{r:page-is-coloured}}, {{r:translation-ignores-the-colour}}, {{r:ldcol-and-mcol}}, {{r:colour-fault-is-precise}}, {{r:devices-carry-no-colour}} and {{r:moving-a-page-moves-colours}}.
+[[ref:id10296-memory-has-a-colour]], [[ref:id10297-colour-0-and-15]], [[ref:id10298-page-is-coloured]], [[ref:id10300-translation-ignores-the-colour]], [[ref:id10301-ldcol-and-mcol]], [[ref:id10302-colour-fault-is-precise]], [[ref:id10304-devices-carry-no-colour]] and [[ref:id10306-moving-a-page-moves-colours]].

@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""rename_name.py OLD NEW FILE... : rename a name in every definition and citation ({{#old}}, {{r:old}}, {{u:old}}) of the given files (docs/manual-src/*.md and the Python generators).
-Refuses a NEW that is not [a-z0-9-]+ or that is already defined.  Names are identity: after the one-time polish of the generated slugs, renaming is rare."""
+"""rename_name.py OLD NEW FILE... : rename the name (the slug of an id) of a section, statement or figure, in its definition and every citation, in the given files
+(docs/manual-src/*.md, docs/design/src and the Python generators).  The id, which is the identity, stays.  Refuses a NEW that is not a slug or is in use."""
 import re, sys
 old, new, files = sys.argv[1], sys.argv[2], sys.argv[3:]
-if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', new):
+if not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', new):
     raise SystemExit('bad name ' + new)
 texts = {f: open(f).read() for f in files}
-if any('{{#%s}}' % new in t for t in texts.values()):
-    raise SystemExit(new + ' is already defined')
-n = 0
+if any(re.search(r':id\d{5}-%s(?![a-z0-9-])' % re.escape(new), t) for t in texts.values()):
+    raise SystemExit(new + ' is already in use')
+total = 0
 for f, t in texts.items():
-    u = re.sub(r'\{\{([#]|r:|u:)%s\}\}' % re.escape(old), lambda m: '{{%s%s}}' % (m.group(1), new), t)
-    if u != t:
-        n += len(re.findall(re.escape(old), t))
+    u, n = re.subn(r'(\[\[[a-z]+\d?:id\d{5}-)%s(?![a-z0-9-])' % re.escape(old), r'\g<1>' + new, t)
+    u, m = re.subn(r"(['(])%s(['),])" % re.escape(old), r'\g<1>' + new + r'\g<2>', u) if f.endswith('.py') else (u, 0)     # R('name') and the home sections
+    if n + m:
+        total += n + m
         open(f, 'w').write(u)
-print('%d occurrences renamed' % n)
+print('%d occurrences renamed' % total)

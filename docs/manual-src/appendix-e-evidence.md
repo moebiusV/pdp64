@@ -1,10 +1,10 @@
-# Appendix {{c:id03006|n}}. The evidence behind the manual
+# Appendix [[chap:id03006|n]]. The evidence behind the manual
 
 [← manual index](00-index.md)
 
 **The manual states decisions; these are the documents that hold the evidence, the surveys and the long arguments they were drawn from.** Each is a document of the repository, not a chapter of this manual, and each says in its own opening what it is based on and what it did not check. They are listed with what they hold; the *Why it is here* paragraphs of the instruction entries and the *Impact* lines cite them.
 
-## {{#architecture-in-full}} The architecture, in full
+## [[sec:id10685-architecture-in-full]] The architecture, in full
 
 | Document | What it holds |
 |---|---|
@@ -14,17 +14,17 @@
 | [`boot.md`](../boot.md) | boot and bring-up: how the main systems start themselves, whether UEFI is worth having, and the proposal |
 | [`pdp64-in-order-and-out-of-order.md`](../pdp64-in-order-and-out-of-order.md) and [`pdp64-ooo-readiness.md`](../pdp64-ooo-readiness.md) | what the in-order design point costs and buys, and what the architecture must decide to stay ready for an out-of-order core |
 | [`pdp64-fpga-plan.md`](../pdp64-fpga-plan.md) and [`pdp64-lb64-accelerator.md`](../pdp64-lb64-accelerator.md) | the FPGA build plan and the inference accelerator |
-| [`abi.md`](../abi.md) and [`asm-syntax.md`](../asm-syntax.md) | the ABI and the assembly language (appendices {{c:id03004|n}} and {{c:id03005|n}} are drawn from them) |
+| [`abi.md`](../abi.md) and [`asm-syntax.md`](../asm-syntax.md) | the ABI and the assembly language (appendices [[chap:id03004|n]] and [[chap:id03005|n]] are drawn from them) |
 | [`roadmap.md`](../roadmap.md) | the order of work from the present toolchain to an OpenBSD that can be logged into |
 
-## {{#record-of-decisions}} The record of decisions
+## [[sec:id10686-record-of-decisions]] The record of decisions
 
 | Document | What it holds |
 |---|---|
 | [`decisions-pending.md`](../decisions-pending.md) | every open decision, with the need, five options, the survey of what other systems do and what the PDP-11 and VAX did |
 | [`fact-check-2026-10-22.md`](../fact-check-2026-10-22.md) | the comparison of statements about the outside world with a source where one could be read; the claims it could not check are marked "not confirmed" in the manual |
 
-## {{#measurements-and-surveys}} Measurements and surveys
+## [[sec:id10687-measurements-and-surveys]] Measurements and surveys
 
 | Document | What it holds |
 |---|---|
@@ -40,11 +40,11 @@
 
 The data behind the tables is in `docs/codegen-data/`, the generators are in `tools/`, and the sources of the design discussions are `chat01.txt` and the archive of the working session.
 
-## {{#encoding-the-measurements}} The encoding: the measurements
+## [[sec:id10688-encoding-the-measurements]] The encoding: the measurements
 
-**{{#encoding-the-compiler-the-assembler}}** The encoding, the compiler, the assembler, the linker, the simulator and the timing model were built and measured together; the sources of the numbers below are [`encoding-proposal.md`](../encoding-proposal.md) (the study, sections 6 and 12) and [`encoding-work/integration.md`](../encoding-work/integration.md) (section 4 is the final table, made on the integrated tree), with the reports of each phase in [`encoding-work/`](../encoding-work/README.md). Relaxation is on by default; the model of timing is an in-order toy with ideal memory (128 exact checks of its own pipeline), not hardware.
+**[[sec2:id10689-encoding-the-compiler-the-assembler]]** The encoding, the compiler, the assembler, the linker, the simulator and the timing model were built and measured together; the sources of the numbers below are [`encoding-proposal.md`](../encoding-proposal.md) (the study, sections 6 and 12) and [`encoding-work/integration.md`](../encoding-work/integration.md) (section 4 is the final table, made on the integrated tree), with the reports of each phase in [`encoding-work/`](../encoding-work/README.md). Relaxation is on by default; the model of timing is an in-order toy with ideal memory (128 exact checks of its own pipeline), not hardware.
 
-**{{#static-size-on-the-841}}** The static size on the 841-file corpus (instruction bytes from `as64 --stats`):
+**[[sec2:id10690-static-size-on-the-841]]** The static size on the 841-file corpus (instruction bytes from `as64 --stats`):
 
 | | pdp64 |
 |---|---:|
@@ -57,7 +57,7 @@ The data behind the tables is in `docs/codegen-data/`, the generators are in `to
 
 Relaxation shortens the text of the objects by 45,008 bytes. The corpus stub places the symbols right behind each file, so the saving is an upper bound for the reach of the 4-byte call.
 
-**{{#six-large-programs-lz4-zlib}}** Six large programs (lz4, zlib, Lua and three BearSSL kernels, linked with a stand-in C library, run on the simulator; all print exactly the host's output), totals:
+**[[sec2:id10691-six-large-programs-lz4-zlib]]** Six large programs (lz4, zlib, Lua and three BearSSL kernels, linked with a stand-in C library, run on the simulator; all print exactly the host's output), totals:
 
 | | pdp64 |
 |---|---:|
@@ -70,7 +70,7 @@ Relaxation shortens the text of the objects by 45,008 bytes. The corpus stub pla
 
 Linking the same objects with `--no-relax` instead of the default makes the linked text 1.65% larger and changes the bytes executed by 0.4%.
 
-**{{#timing-model-in-order-ideal}}** The timing model (in order, ideal memory, no branch predictor; issue width 1 or 2, fetch window W bytes a cycle; the pdp64 pays one cycle of length-decode latency on a taken branch and a refill), all six programs summed:
+**[[sec2:id10692-timing-model-in-order-ideal]]** The timing model (in order, ideal memory, no branch predictor; issue width 1 or 2, fetch window W bytes a cycle; the pdp64 pays one cycle of length-decode latency on a taken branch and a refill), all six programs summed:
 
 | model | pdp64 |
 |---|---:|
@@ -81,5 +81,5 @@ Linking the same objects with `--no-relax` instead of the default makes the link
 
 At four bytes a cycle and above the programs are bound by execution and not by fetch (widening the fetch from 4 to 16 bytes a cycle takes 1.0% off the cycles at issue width 1); the saving in cycles is the saving in instructions, and the saving in bytes buys nothing at those widths.
 
-**{{#what-these-measurements-do-not}}** What these measurements do not establish: the timing is one sweep of an in-order model with ideal memory; the cache variants were not re-run on the final compiler; the 3-parcel `CBCC` and the other form choices were trained on the corpus and not on the six programs, so a profile-tuned variant was not tried; one corpus file does not link in the stub measurement (a 64-bit constant used as a displacement); the compiler does not load a packed field with one plain load at an address that is not aligned (the unaligned-access idiom is 10% of the instructions of lz4), `MULH`-based division by 64-bit constants, loop-invariant motion or live-range splitting; the atomics, a number of cryptographic words, `MVAL`, `UTF8DEC` and `UTF8ENC` are not implemented in the reference executor.
+**[[sec2:id10693-what-these-measurements-do-not]]** What these measurements do not establish: the timing is one sweep of an in-order model with ideal memory; the cache variants were not re-run on the final compiler; the 3-parcel `CBCC` and the other form choices were trained on the corpus and not on the six programs, so a profile-tuned variant was not tried; one corpus file does not link in the stub measurement (a 64-bit constant used as a displacement); the compiler does not load a packed field with one plain load at an address that is not aligned (the unaligned-access idiom is 10% of the instructions of lz4), `MULH`-based division by 64-bit constants, loop-invariant motion or live-range splitting; the atomics, a number of cryptographic words, `MVAL`, `UTF8DEC` and `UTF8ENC` are not implemented in the reference executor.
 

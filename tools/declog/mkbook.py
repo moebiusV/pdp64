@@ -38,7 +38,7 @@ def demote(lines, by):
 
 
 def clean(s):
-    return s.replace('{{', '{ {')
+    return s.replace('[[', '[ [')
 
 
 h1 = {h: ls for h, ls in sections(1)}
@@ -48,7 +48,7 @@ outline, filemap = [], []
 
 
 def put(uuid, fname, body, head=None):
-    # head (a heading line holding a {{token}}) is written as it is; the body has `{{` neutralised
+    # head (a heading line holding a [[token]]) is written as it is; the body has `[[` neutralised
     open(os.path.join(build, 'chapters', fname), 'w').write(((head + '\n') if head else '') + clean('\n'.join(body)) + '\n')
     filemap.append('%s:%s' % (uuid, fname))
 
@@ -61,7 +61,7 @@ put('id00001', 'about.md', ab, head='# About this log')
 outline += ['n:id00001    About this log', '']
 # Part I
 outline += ['p:label:Part', 'p:number:roman', 'p:id00100    The instructions, in order', 'c:label:Chapter', 'c:number:arabic']
-put('id00100', 'part-id00100.md', [], head='# {{p:id00100}} — The instructions, in order')
+put('id00100', 'part-id00100.md', [], head='# [[p:id00100]] — The instructions, in order')
 p1 = h1['Part I. The instructions, in order']
 months, cur = [], None
 for l in p1:
@@ -74,10 +74,10 @@ for name, ls in months:
     n += 1
     u = 'id%05d' % n
     outline.append('c:%s    %s' % (u, name))
-    put(u, 'c-%s.md' % u, ls, head='# {{c:%s}} — %s' % (u, name))
+    put(u, 'c-%s.md' % u, ls, head='# [[c:%s]] — %s' % (u, name))
 # Part II
 outline += ['', 'p:id00200    The decisions, by the structure of the manual']
-put('id00200', 'part-id00200.md', [], head='# {{p:id00200}} — The decisions, by the structure of the manual')
+put('id00200', 'part-id00200.md', [], head='# [[p:id00200]] — The decisions, by the structure of the manual')
 p2 = h1['Part II. The decisions, by the structure of the manual']
 cats, cur = [], None
 for l in p2:
@@ -90,10 +90,10 @@ for name, ls in cats:
     n += 1
     u = 'id%05d' % n
     outline.append('c:%s    %s' % (u, name))
-    put(u, 'c-%s.md' % u, demote(ls, 2), head='# {{c:%s}} — %s' % (u, name))
+    put(u, 'c-%s.md' % u, demote(ls, 2), head='# [[c:%s]] — %s' % (u, name))
 # Appendices
 outline += ['', 'p:id00300    Appendices', 'c:label:Appendix', 'c:number:letter', 'c:count:1']
-put('id00300', 'part-id00300.md', [], head='# {{p:id00300}} — Appendices')
+put('id00300', 'part-id00300.md', [], head='# [[p:id00300]] — Appendices')
 n = 3000
 for h, ls in h1.items():
     m = re.match(r'Appendix [A-Z]\. (.*)$', h)
@@ -101,7 +101,7 @@ for h, ls in h1.items():
         n += 1
         u = 'id%05d' % n
         outline.append('c:%s    %s' % (u, m.group(1)))
-        put(u, 'a-%s.md' % u, ls, head='# {{c:%s}} — %s' % (u, m.group(1)))
+        put(u, 'a-%s.md' % u, ls, head='# [[c:%s]] — %s' % (u, m.group(1)))
 open(os.path.join(build, 'outline.txt'), 'w').write('\n'.join(outline) + '\n')
 open(os.path.join(build, 'filemap.txt'), 'w').write('\n'.join(filemap) + '\n')
 tpl = open(os.path.join(ROOT, 'book', 'template.typ')).read()

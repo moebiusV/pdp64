@@ -2,99 +2,99 @@
 
 [← manual index](00-index.md)
 
-**The instruction set is built around one idea: the first parcel of an instruction says both what the instruction is and how long it is, so the commonest instructions are two bytes and nothing is longer than six, one literal excepted.** The chapter covers how the opcode space is divided into prefix-coded leaves, the properties and principles that hold throughout, the registers, the format and the addressing modes, each group of instructions, faults, restart and memory management, position-independent code, what is rejected, the idioms of the PDP-11 and VAX that are restored, lost or replaced and the idioms of the compiler, the comparison with the PDP-11 and VAX, and what is taken from LoongArch. Every instruction has its entry (syntax, bit-layout chart, operation, exceptions) in the section of its group below; the atomic instructions are in section 9.13 and the system instructions in section 9.14; the [reference tables](dictionary/index.md) hold the aliases, the constants, the lists of mnemonics and the chart of every leaf. The grammars the tools are generated from are described in [`../../spec/README.md`](../../spec/README.md); every number here comes from them or from the measurements cited.
+**The instruction set is built around one idea: the first parcel of an instruction says both what the instruction is and how long it is, so the commonest instructions are two bytes and nothing is longer than six, one literal excepted.** The chapter covers how the opcode space is divided into prefix-coded leaves, the properties and principles that hold throughout, the registers, the format and the addressing modes, each group of instructions, faults, restart and memory management, position-independent code, what is rejected, the idioms of the PDP-11 and VAX that are restored, lost or replaced and the idioms of the compiler, the comparison with the PDP-11 and VAX, and what is taken from LoongArch. Every instruction has its entry (syntax, bit-layout chart, operation, exceptions) in the section of its group below; the atomic instructions are in section [9.13](#id10577) and the system instructions in section [9.14](#id10581); the [reference tables](dictionary/index.md) hold the aliases, the constants, the lists of mnemonics and the chart of every leaf. The grammars the tools are generated from are described in [`../../spec/README.md`](../../spec/README.md); every number here comes from them or from the measurements cited.
 
-## 9.1 How the opcode space is divided
+## 9.1 How the opcode space is divided<a id="id10470"></a>
 
-**9.1.1** Every instruction begins with a 16-bit parcel (the unit of instruction encoding), and the first parcel alone fixes what the instruction is and how long it is: its top 3 to 16 bits are a prefix, and the prefix selects a leaf.
+**9.1.1** Every instruction begins with a 16-bit parcel (the unit of instruction encoding), and the first parcel alone fixes what the instruction is and how long it is: its top 3 to 16 bits are a prefix, and the prefix selects a leaf.<a id="id10471"></a>
 
-**9.1.2** A leaf is a group of mnemonics that share one form. A form lists the operand shapes (how each operand is written in assembly, and how many bits each part of it has); the leaf fixes where every field lies. After the prefix comes the sub-opcode, which selects one mnemonic of the leaf, and then the pieces of the operands: register fields from bit 0 of the first parcel upward, the last register operand lowest, displacements and immediates after them, the widest field last. No bit is padding. The encoding has 182 forms in 240 leaves.
+**9.1.2** A leaf is a group of mnemonics that share one form. A form lists the operand shapes (how each operand is written in assembly, and how many bits each part of it has); the leaf fixes where every field lies. After the prefix comes the sub-opcode, which selects one mnemonic of the leaf, and then the pieces of the operands: register fields from bit 0 of the first parcel upward, the last register operand lowest, displacements and immediates after them, the widest field last. No bit is padding. The encoding has 182 forms in 240 leaves.<a id="id10472"></a>
 
-**9.1.3** The prefixes form a prefix code (a set of bit strings none of which begins another, so that the first parcel matches at most one leaf and the match needs no look-ahead). The lengths were chosen by an optimiser that was given the compiled corpus, so the shortest prefixes belong to the forms the compiler emits most.
+**9.1.3** The prefixes form a prefix code (a set of bit strings none of which begins another, so that the first parcel matches at most one leaf and the match needs no look-ahead). The lengths were chosen by an optimiser that was given the compiled corpus, so the shortest prefixes belong to the forms the compiler emits most.<a id="id10473"></a>
 
-**9.1.4** A leaf is one, two or three parcels long, which is two, four or six bytes; 32, 138 and 69 of the leaves are of those lengths. One leaf, the move of a 64-bit constant (`MOV $imm64, Rd`), is five parcels (ten bytes) because it carries a 64-bit literal.
+**9.1.4** A leaf is one, two or three parcels long, which is two, four or six bytes; 32, 138 and 69 of the leaves are of those lengths. One leaf, the move of a 64-bit constant (`MOV $imm64, Rd`), is five parcels (ten bytes) because it carries a 64-bit literal.<a id="id10474"></a>
 
-**9.1.5** 3,278 of the 65,536 patterns of a first parcel (5.0%) match no prefix and are illegal instructions; so is a sub-opcode that no mnemonic uses and a hot-register index beyond the table (9.4.6), so that a wild jump fails early and nothing is undefined.
+**9.1.5** 3,278 of the 65,536 patterns of a first parcel (5.0%) match no prefix and are illegal instructions; so is a sub-opcode that no mnemonic uses and a hot-register index beyond the table ([9.4.6](#id10508)), so that a wild jump fails early and nothing is undefined.<a id="id10475"></a>
 
-**9.1.6** The assembly language and the mnemonics of the PDP-11 are kept for the instructions that the machine keeps; `CMP`, `TST`, `BIT`, `ADC`, `SBC`, the flag branches and the instructions that set and clear flags are not among them, because there are no flags (9.10.1). The leaves add words to them: the compare-and-branch family (`CBCC` for integers, `FCBCC` for floating point) and the compare into a register (`SETCC`), the four fused pairs (`MOVCALL`, `POPRET`, `POPMRET`, `MOV2`), `MASKEQZ` and `MASKNEZ`, `BSEL`, the checked arithmetic `ADDV`, `SUBV` and `MULV`, the user-qualified moves (`.U`, seven words), and the seven AES and eight SHA words.
+**9.1.6** The assembly language and the mnemonics of the PDP-11 are kept for the instructions that the machine keeps; `CMP`, `TST`, `BIT`, `ADC`, `SBC`, the flag branches and the instructions that set and clear flags are not among them, because there are no flags ([9.10.1](#id10552)). The leaves add words to them: the compare-and-branch family (`CBCC` for integers, `FCBCC` for floating point) and the compare into a register (`SETCC`), the four fused pairs (`MOVCALL`, `POPRET`, `POPMRET`, `MOV2`), `MASKEQZ` and `MASKNEZ`, `BSEL`, the checked arithmetic `ADDV`, `SUBV` and `MULV`, the user-qualified moves (`.U`, seven words), and the seven AES and eight SHA words.<a id="id10476"></a>
 
-*Commentary.* **Precedent.** The PDP-11 partitioned its opcodes by the addressing modes of the first word; the VAX by operand specifiers parsed in sequence; x86 by prefixes, opcode, ModR/M and SIB read one after another. The prefix code is the device of a Huffman code (the commonest symbols get the shortest strings) applied to the first parcel, with the length of the instruction as a by-product of the match. **Trade-offs.** The decoder reads up to 16 bits to find the length. In the timing model the decoder pays one cycle of length-decode latency on every taken branch and refill, and fetch-wait is 7.2% of the cycles at four bytes per cycle. What the prefix buys is density: the 841-file corpus is 964,158 bytes, 3.26 bytes an instruction, and the instructions executed fall with the compiler and the fused pairs (appendix E, E.4). **Improvements.** Every bit is a prefix, sub-opcode or operand bit, so an unused code is an illegal instruction and not a silent no-op; the fields of every leaf come from the grammar, so no table is written twice. **Benefits.** The common operations, a register move, a load from the stack, a branch on a register against zero, cost two bytes with no look at a second parcel, and the rare ones are as long as they need to be. **Modern comparables.** Thumb-2 and RISC-V's compressed instructions mix 16- and 32-bit forms with the length in a few bits; x86 finds the length by parsing; the prefix code here is the general case of the first and avoids the second. **Impact.** *Kernel:* nothing in the kernel depends on the opcode map; a debugger and the fault handler's step-over read the same generated table as the assembler. *Compiler:* the cost model charges 2, 4 or 6 bytes (10 for `MOV` of a 64-bit constant) and knows which operands fit a one-parcel form, the hot registers above all (9.4.6). *Hardware:* the length is a function of up to 16 bits of the first parcel, a lookup in the fetch path; a front end that decodes several instructions a cycle needs such a lookup at each parcel position, a cost that the timing model does not measure beyond the one cycle above.
+*Commentary.* **Precedent.** The PDP-11 partitioned its opcodes by the addressing modes of the first word; the VAX by operand specifiers parsed in sequence; x86 by prefixes, opcode, ModR/M and SIB read one after another. The prefix code is the device of a Huffman code (the commonest symbols get the shortest strings) applied to the first parcel, with the length of the instruction as a by-product of the match. **Trade-offs.** The decoder reads up to 16 bits to find the length. In the timing model the decoder pays one cycle of length-decode latency on every taken branch and refill, and fetch-wait is 7.2% of the cycles at four bytes per cycle. What the prefix buys is density: the 841-file corpus is 964,158 bytes, 3.26 bytes an instruction, and the instructions executed fall with the compiler and the fused pairs (appendix E, [E.4](appendix-e-evidence.md#id10688)). **Improvements.** Every bit is a prefix, sub-opcode or operand bit, so an unused code is an illegal instruction and not a silent no-op; the fields of every leaf come from the grammar, so no table is written twice. **Benefits.** The common operations, a register move, a load from the stack, a branch on a register against zero, cost two bytes with no look at a second parcel, and the rare ones are as long as they need to be. **Modern comparables.** Thumb-2 and RISC-V's compressed instructions mix 16- and 32-bit forms with the length in a few bits; x86 finds the length by parsing; the prefix code here is the general case of the first and avoids the second. **Impact.** *Kernel:* nothing in the kernel depends on the opcode map; a debugger and the fault handler's step-over read the same generated table as the assembler. *Compiler:* the cost model charges 2, 4 or 6 bytes (10 for `MOV` of a 64-bit constant) and knows which operands fit a one-parcel form, the hot registers above all ([9.4.6](#id10508)). *Hardware:* the length is a function of up to 16 bits of the first parcel, a lookup in the fetch path; a front end that decodes several instructions a cycle needs such a lookup at each parcel position, a cost that the timing model does not measure beyond the one cycle above.
 
-## 9.2 Properties and principles
+## 9.2 Properties and principles<a id="id10477"></a>
 
-**9.2.1** The length of an instruction is a function of its first parcel alone: the prefix selects the leaf, and the leaf has 1, 2 or 3 parcels, for 2, 4 or 6 bytes.
+**9.2.1** The length of an instruction is a function of its first parcel alone: the prefix selects the leaf, and the leaf has 1, 2 or 3 parcels, for 2, 4 or 6 bytes.<a id="id10478"></a>
 
-**9.2.2** At most one operand of an instruction may be a memory reference; the other, where present, is a register. The block operations are the one admitted exception.
+**9.2.2** At most one operand of an instruction may be a memory reference; the other, where present, is a register. The block operations are the one admitted exception.<a id="id10479"></a>
 
-**9.2.3** No instruction is longer than six bytes, with one exception: `MOV $imm64, Rd` carries a 64-bit literal and is ten bytes, the literal not being counted as part of the instruction.
+**9.2.3** No instruction is longer than six bytes, with one exception: `MOV $imm64, Rd` carries a 64-bit literal and is ten bytes, the literal not being counted as part of the instruction.<a id="id10480"></a>
 
-**9.2.4** A register is always written in full: narrow loads sign- or zero-extend, and there is no partial-register write.
+**9.2.4** A register is always written in full: narrow loads sign- or zero-extend, and there is no partial-register write.<a id="id10481"></a>
 
-**9.2.5** Anything that changes what an instruction means is, by default, visible state set by an instruction that names it, not hidden state; whether a mode bit is worth its cost is decided case by case. Compatibility is by conversion instructions where that is cheap.
+**9.2.5** Anything that changes what an instruction means is, by default, visible state set by an instruction that names it, not hidden state; whether a mode bit is worth its cost is decided case by case. Compatibility is by conversion instructions where that is cheap.<a id="id10482"></a>
 
-**9.2.6** Every instruction can be restarted after a fault, and exceptions are precise; the machine has no hidden instruction state that a program can see. The one exception is the hidden resume record of a vector block that an exception interrupted: a program sees nothing of it except its token and the time it saves, an implementation need not keep one, and it is discarded as 6.17.32 says, after which the block starts again from its first strip.
+**9.2.6** Every instruction can be restarted after a fault, and exceptions are precise; the machine has no hidden instruction state that a program can see. The one exception is the hidden resume record of a vector block that an exception interrupted: a program sees nothing of it except its token and the time it saves, an implementation need not keep one, and it is discarded as [6.17.32](06-kernel.md#id10373) says, after which the block starts again from its first strip.<a id="id10483"></a>
 
-**9.2.7** Floating point is done in the general registers; there is no separate floating-point register file.
+**9.2.7** Floating point is done in the general registers; there is no separate floating-point register file.<a id="id10484"></a>
 
-**9.2.8** Memory is sequentially consistent between processors.
+**9.2.8** Memory is sequentially consistent between processors.<a id="id10485"></a>
 
-**9.2.9** The ALU has one width, 64 bits; sizes appear only on loads, stores and conversions.
+**9.2.9** The ALU has one width, 64 bits; sizes appear only on loads, stores and conversions.<a id="id10486"></a>
 
-**9.2.10** Addresses are canonical: 39, 48 or 57 bits of virtual address, according to the three, four or five levels of the page table (6.6.1), and a physical address of 40 to 64 bits, 40 in the present implementation (2.3.5). Bits 59 down to the top translated bit repeat that bit; bits 63 to 60 are the colour of the pointer (6.8.1), which translation ignores (6.8.5).
+**9.2.10** Addresses are canonical: 39, 48 or 57 bits of virtual address, according to the three, four or five levels of the page table ([6.6.1](06-kernel.md#id10286)), and a physical address of 40 to 64 bits, 40 in the present implementation ([2.3.5](02-bus.md#id10064)). Bits 59 down to the top translated bit repeat that bit; bits 63 to 60 are the colour of the pointer ([6.8.1](06-kernel.md#id10296)), which translation ignores ([6.8.5](06-kernel.md#id10300)).<a id="id10487"></a>
 
-**9.2.11** Instructions are aligned to two bytes; a plain load or store works at any address, aligned or not (9.6.5), and the atomics, the operands of the vector blocks and `PUSHX` and `POPX` keep the alignment fault, as does a plain access that is not aligned to its size to strongly ordered device memory (9.6.6).
+**9.2.11** Instructions are aligned to two bytes; a plain load or store works at any address, aligned or not ([9.6.5](#id10523)), and the atomics, the operands of the vector blocks and `PUSHX` and `POPX` keep the alignment fault, as does a plain access that is not aligned to its size to strongly ordered device memory ([9.6.6](#id10524)).<a id="id10488"></a>
 
-**9.2.12** An instruction does what its name says and nothing else: it writes its result and leaves nothing behind, because the machine has no condition codes for it to leave.
+**9.2.12** An instruction does what its name says and nothing else: it writes its result and leaves nothing behind, because the machine has no condition codes for it to leave.<a id="id10489"></a>
 
-**9.2.13** Measured on the 841-file corpus of the compiler (instruction bytes, `as64 --stats`), the output of the compiler is 964,158 bytes in 296,070 instructions (3.26 bytes an instruction); over six large programs the average is 2.934 bytes an executed instruction (1.8). The fused pairs account for 19,786 instructions of the corpus. Linker relaxation (9.5.8) takes a further 3.76% off the text of the corpus. The tables and their provenance are in appendix E.
+**9.2.13** Measured on the 841-file corpus of the compiler (instruction bytes, `as64 --stats`), the output of the compiler is 964,158 bytes in 296,070 instructions (3.26 bytes an instruction); over six large programs the average is 2.934 bytes an executed instruction ([1.8](01-introduction.md#id10049)). The fused pairs account for 19,786 instructions of the corpus. Linker relaxation ([9.5.8](#id10517)) takes a further 3.76% off the text of the corpus. The tables and their provenance are in appendix E.<a id="id10490"></a>
 
-*Commentary.* **Precedent.** 9.2.2 is x86's ModR/M idea made architectural; it is also what lets the exception machinery be small (the PDP-11 recorded at most two register side effects per instruction because it had two specifiers; with one memory operand there is at most one). 9.2.6 exists because the Motorola 68000, which was very nearly this machine, could not restart an instruction after a bus error and so could not do demand paging until its successor retrofitted a fault model. 9.2.4 is the rule x86-64 adopted for 32-bit writes and failed to apply to the 8- and 16-bit forms. 9.2.7 is the arrangement RISC-V standardised as Zfinx. **Trade-offs.** 9.2.9 means narrow arithmetic is done wide and converted, which costs an extension instruction after some narrow operations. 9.2.8 is the cheapest model on a small in-order core and the most expensive on a large speculative one. 9.2.10 lets the page table have three levels, as RISC-V's Sv39 does, or four or five as x86-64, AArch64 and Sv48 and Sv57 do, at a longer walk for each level. **Improvements.** The rules are soft defaults: each says what it protects and what breaking it costs. **Benefits.** Together they make the machine small, restartable and easy for a compiler; the measured code size is in chapter 1. **Modern comparables.** AArch64 and RISC-V have fixed-length register-to-register encodings and weak memory models; x86-64 has memory operands and total store order; the pdp64 takes memory operands, strong ordering and a bounded fault surface. **Impact.** *Kernel:* Restartable instructions and precise exceptions mean a page-fault handler repairs the mapping and returns, with no instruction-specific cases, and sequential consistency means no barrier code. *Compiler:* One memory operand keeps instruction selection and register allocation simple; a register written in full removes partial-register merges; the single ALU width costs an extension instruction after some narrow arithmetic. *Hardware:* One address generator, at most one register side effect, a single-entry undo buffer, no byte-lane multiplexing and a length that is a lookup on one parcel are what keep the die small.
+*Commentary.* **Precedent.** [9.2.2](#id10479) is x86's ModR/M idea made architectural; it is also what lets the exception machinery be small (the PDP-11 recorded at most two register side effects per instruction because it had two specifiers; with one memory operand there is at most one). [9.2.6](#id10483) exists because the Motorola 68000, which was very nearly this machine, could not restart an instruction after a bus error and so could not do demand paging until its successor retrofitted a fault model. [9.2.4](#id10481) is the rule x86-64 adopted for 32-bit writes and failed to apply to the 8- and 16-bit forms. [9.2.7](#id10484) is the arrangement RISC-V standardised as Zfinx. **Trade-offs.** [9.2.9](#id10486) means narrow arithmetic is done wide and converted, which costs an extension instruction after some narrow operations. [9.2.8](#id10485) is the cheapest model on a small in-order core and the most expensive on a large speculative one. [9.2.10](#id10487) lets the page table have three levels, as RISC-V's Sv39 does, or four or five as x86-64, AArch64 and Sv48 and Sv57 do, at a longer walk for each level. **Improvements.** The rules are soft defaults: each says what it protects and what breaking it costs. **Benefits.** Together they make the machine small, restartable and easy for a compiler; the measured code size is in chapter 1. **Modern comparables.** AArch64 and RISC-V have fixed-length register-to-register encodings and weak memory models; x86-64 has memory operands and total store order; the pdp64 takes memory operands, strong ordering and a bounded fault surface. **Impact.** *Kernel:* Restartable instructions and precise exceptions mean a page-fault handler repairs the mapping and returns, with no instruction-specific cases, and sequential consistency means no barrier code. *Compiler:* One memory operand keeps instruction selection and register allocation simple; a register written in full removes partial-register merges; the single ALU width costs an extension instruction after some narrow arithmetic. *Hardware:* One address generator, at most one register side effect, a single-entry undo buffer, no byte-lane multiplexing and a length that is a lookup on one parcel are what keep the die small.
 
-## 9.3 State: registers and the status word
+## 9.3 State: registers and the status word<a id="id10491"></a>
 
-**9.3.1** There are thirty-two 64-bit general registers, `R0` to `R31`. `R14` is the stack pointer `SP`, with three copies (kernel, supervisor, user) chosen by the current mode; `R13` is the frame pointer by convention only; the others carry no meaning to the hardware.
+**9.3.1** There are thirty-two 64-bit general registers, `R0` to `R31`. `R14` is the stack pointer `SP`, with three copies (kernel, supervisor, user) chosen by the current mode; `R13` is the frame pointer by convention only; the others carry no meaning to the hardware.<a id="id10492"></a>
 
-**9.3.2** The program counter is not a general register, and `R7` is an ordinary general register, not a view of the program counter; the program counter is read with `LEA 0(PC), Rn`.
+**9.3.2** The program counter is not a general register, and `R7` is an ordinary general register, not a view of the program counter; the program counter is read with `LEA 0(PC), Rn`.<a id="id10493"></a>
 
-**9.3.3** The processor status word is 16 bits.
+**9.3.3** The processor status word is 16 bits.<a id="id10494"></a>
 
-![The processor status word](figures/psw.svg)
+![The processor status word](figures/psw.svg)<a id="id10495"></a>
 
 (Bit positions: `T` 4, priority 5-7, current mode 8-9, previous mode 10-11. Bits 0 to 3, which held `C`, `V`, `Z` and `N` on the PDP-11, are reserved and read as zero.)
 
-**9.3.4** The machine has no condition codes: no instruction writes or reads `N`, `Z`, `V` or `C`. The PDP-11 set them as a side effect of nearly every instruction and branched on whatever the last instruction had left; here every decision is a compare-and-branch that compares two values and branches in one instruction (9.10), a comparison that is wanted as a number is `SETCC` (9.7.5), and every ALU instruction writes its result and nothing else. `MFPS` returns bits 0 to 3 as zero, and `MTPS` is privileged: user mode does not write the status word with it (the one bit user code is to set, `DIT`, is 9.3.7). The only flags that remain are the five sticky exception flags of the floating-point register `FPSR` (9.12.3), which are not condition codes: no branch reads them.
+**9.3.4** The machine has no condition codes: no instruction writes or reads `N`, `Z`, `V` or `C`. The PDP-11 set them as a side effect of nearly every instruction and branched on whatever the last instruction had left; here every decision is a compare-and-branch that compares two values and branches in one instruction ([9.10](#id10551)), a comparison that is wanted as a number is `SETCC` ([9.7.5](#id10533)), and every ALU instruction writes its result and nothing else. `MFPS` returns bits 0 to 3 as zero, and `MTPS` is privileged: user mode does not write the status word with it (the one bit user code is to set, `DIT`, is [9.3.7](#id10499)). The only flags that remain are the five sticky exception flags of the floating-point register `FPSR` ([9.12.3](#id10573)), which are not condition codes: no branch reads them.<a id="id10496"></a>
 
-**9.3.5** `DP`, the direct-page base, has three copies by mode. It makes `d(DP)` an address form that needs no base register (a 28-bit displacement in six bytes; the grammar has loads through `d(DP)` and no store); in kernel mode it is the per-CPU pointer, and in user mode the thread pointer.
+**9.3.5** `DP`, the direct-page base, has three copies by mode. It makes `d(DP)` an address form that needs no base register (a 28-bit displacement in six bytes; the grammar has loads through `d(DP)` and no store); in kernel mode it is the per-CPU pointer, and in user mode the thread pointer.<a id="id10497"></a>
 
-**9.3.6** Other special registers: `FPSR` (five sticky floating-point flags), `ASID`, `PTBR`, `EPC`, `EPSW`, `EVA`, `ECAUSE`, `VBR`, `MMUCTL`; the system registers are read and written by `MFSR` and `MTSR` with a 12-bit register number.
+**9.3.6** Other special registers: `FPSR` (five sticky floating-point flags), `ASID`, `PTBR`, `EPC`, `EPSW`, `EVA`, `ECAUSE`, `VBR`, `MMUCTL`; the system registers are read and written by `MFSR` and `MTSR` with a 12-bit register number.<a id="id10498"></a>
 
-**9.3.7** A bit `DIT` in the status word promises data-independent timing: while it is set no data-dependent timing effect of any kind remains, neither in instruction latency (divide, `MSCN`, `MCMP` and floating point included), nor in frequency or power management (a core that scales frequency holds it steady while the bit is set, or says in a feature register that it cannot), nor from any data-dependent prefetcher or value predictor (a core may have one, but it is off while the bit is set). User code may set it for its own use, though not with `MTPS`, which is privileged; the means is not yet specified (details tbd).
+**9.3.7** A bit `DIT` in the status word promises data-independent timing: while it is set no data-dependent timing effect of any kind remains, neither in instruction latency (divide, `MSCN`, `MCMP` and floating point included), nor in frequency or power management (a core that scales frequency holds it steady while the bit is set, or says in a feature register that it cannot), nor from any data-dependent prefetcher or value predictor (a core may have one, but it is off while the bit is set). User code may set it for its own use, though not with `MTPS`, which is privileged; the means is not yet specified (details tbd).<a id="id10499"></a>
 
-**9.3.8** A register-save mask (`PUSHM`, `POPM`, `POPMRET`) names the registers by bit: bit n is `R`n, and the mask is 32 bits. The forms carry the mask in 8 bits (two bytes), 16 or 24 bits (four bytes) and 32 bits (six bytes); the fused `POPMRET` has an 8-bit field scaled by 256, which names `R8` to `R15` and no other register. A mask containing `R14` is reserved. Masks are written in binary with the hexadecimal in brackets: the mask of `R8` to `R11` is `0000 1111 0000 0000` (0x0F00), and the 8-bit field of `POPMRET` that names `R8` to `R15` is `1111 1111` (0xFF, which is 0xFF00 as a mask).
+**9.3.8** A register-save mask (`PUSHM`, `POPM`, `POPMRET`) names the registers by bit: bit n is `R`n, and the mask is 32 bits. The forms carry the mask in 8 bits (two bytes), 16 or 24 bits (four bytes) and 32 bits (six bytes); the fused `POPMRET` has an 8-bit field scaled by 256, which names `R8` to `R15` and no other register. A mask containing `R14` is reserved. Masks are written in binary with the hexadecimal in brackets: the mask of `R8` to `R11` is `0000 1111 0000 0000` (0x0F00), and the 8-bit field of `POPMRET` that names `R8` to `R15` is `1111 1111` (0xFF, which is 0xFF00 as a mask).<a id="id10500"></a>
 
-**9.3.9** `R16` to `R31` are ordinary registers to the hardware. `R24`, `R25` and `R26` are among the sixteen hot registers of the four-bit fields (9.4.6).
+**9.3.9** `R16` to `R31` are ordinary registers to the hardware. `R24`, `R25` and `R26` are among the sixteen hot registers of the four-bit fields ([9.4.6](#id10508)).<a id="id10501"></a>
 
-*Commentary.* **Precedent.** The PDP-11's PC and SP were ordinary registers and its condition codes were set by nearly every instruction. The VAX put the PC in R15. **Trade-offs.** Keeping the PC out of the register file means a jump to a computed address uses `JMP`, not a write to a register, so that writing `SP` has no control-flow consequence and the hazard logic treats it like any other destination. There are no condition codes, a hidden register that every arithmetic instruction might write; the reason is given with the branches (9.10.1). **Improvements.** The status word carries a user-memory guard bit (9.14) and the per-mode `DP` serves two jobs, the per-CPU pointer in the kernel and the thread pointer in user mode. **Benefits.** An exception handler finds a kernel stack and a per-CPU pointer without first searching for them; a threaded program's thread-local variable is one instruction. **Modern comparables.** x86-64 keeps `FS` and `GS` base registers for the same two jobs; AArch64 has `TPIDR_EL0` and `TPIDR_EL1`; RISC-V uses `tp` and the supervisor scratch register. **Impact.** *Kernel:* Banked stack and direct-page registers let entry find a kernel stack and a per-CPU pointer with no code, and the status word is saved by one `PUSHX`. *Compiler:* There is no condition-code state to track, so a comparison and its branch are one instruction and the compiler may schedule any instruction anywhere that the registers allow. *Hardware:* No condition-code rename targets and no flag latch to save and restore; the register file is 32 by 64 bits; the banked copies are a three-way mux.
+*Commentary.* **Precedent.** The PDP-11's PC and SP were ordinary registers and its condition codes were set by nearly every instruction. The VAX put the PC in R15. **Trade-offs.** Keeping the PC out of the register file means a jump to a computed address uses `JMP`, not a write to a register, so that writing `SP` has no control-flow consequence and the hazard logic treats it like any other destination. There are no condition codes, a hidden register that every arithmetic instruction might write; the reason is given with the branches ([9.10.1](#id10552)). **Improvements.** The status word carries a user-memory guard bit ([9.14](#id10581)) and the per-mode `DP` serves two jobs, the per-CPU pointer in the kernel and the thread pointer in user mode. **Benefits.** An exception handler finds a kernel stack and a per-CPU pointer without first searching for them; a threaded program's thread-local variable is one instruction. **Modern comparables.** x86-64 keeps `FS` and `GS` base registers for the same two jobs; AArch64 has `TPIDR_EL0` and `TPIDR_EL1`; RISC-V uses `tp` and the supervisor scratch register. **Impact.** *Kernel:* Banked stack and direct-page registers let entry find a kernel stack and a per-CPU pointer with no code, and the status word is saved by one `PUSHX`. *Compiler:* There is no condition-code state to track, so a comparison and its branch are one instruction and the compiler may schedule any instruction anywhere that the registers allow. *Hardware:* No condition-code rename targets and no flag latch to save and restore; the register file is 32 by 64 bits; the banked copies are a three-way mux.
 
-## 9.4 The instruction format
+## 9.4 The instruction format<a id="id10502"></a>
 
-**9.4.1** An instruction is one, two or three parcels (two, four or six bytes; `MOV` with a 64-bit constant is five parcels); the first parcel holds the prefix, the sub-opcode and the operand pieces that fit, and the later parcels hold the rest. The bit layout of every leaf is a chart in the [reference tables](dictionary/by-encoding.md).
+**9.4.1** An instruction is one, two or three parcels (two, four or six bytes; `MOV` with a 64-bit constant is five parcels); the first parcel holds the prefix, the sub-opcode and the operand pieces that fit, and the later parcels hold the rest. The bit layout of every leaf is a chart in the [reference tables](dictionary/by-encoding.md).<a id="id10503"></a>
 
-**9.4.2** Instructions are parcel-aligned and little-endian; an instruction may cross any boundary of 8 bytes, a cache line or a page.
+**9.4.2** Instructions are parcel-aligned and little-endian; an instruction may cross any boundary of 8 bytes, a cache line or a page.<a id="id10504"></a>
 
-**9.4.3** Most instructions are two or four bytes. Register-to-register work and the whole conversion set are one parcel; so is a memory operand through a hot base register with a displacement of up to three bits, a load or store from the stack pointer at a small offset, and a constant of up to seven bits. A base register with a 12-bit displacement, a post-increment or pre-decrement with a 12-bit stride, a scaled index with a 6- or 8-bit displacement, a pc-relative address within ±32 KiB and an immediate of up to 18 bits are two parcels. Displacements to ±128 MiB, absolute addresses, 32-bit immediates and branches to ±4 GiB are three.
+**9.4.3** Most instructions are two or four bytes. Register-to-register work and the whole conversion set are one parcel; so is a memory operand through a hot base register with a displacement of up to three bits, a load or store from the stack pointer at a small offset, and a constant of up to seven bits. A base register with a 12-bit displacement, a post-increment or pre-decrement with a 12-bit stride, a scaled index with a 6- or 8-bit displacement, a pc-relative address within ±32 KiB and an immediate of up to 18 bits are two parcels. Displacements to ±128 MiB, absolute addresses, 32-bit immediates and branches to ±4 GiB are three.<a id="id10505"></a>
 
-**9.4.4** Where an addressing mode names no base register (immediate, absolute, PC-relative), no field is spent on one: the later parcels are all value, so those modes reach 16 bits at four bytes and 32 bits at six.
+**9.4.4** Where an addressing mode names no base register (immediate, absolute, PC-relative), no field is spent on one: the later parcels are all value, so those modes reach 16 bits at four bytes and 32 bits at six.<a id="id10506"></a>
 
-**9.4.5** A constant wider than 32 bits is either written in the instruction, `MOV $imm64, Rd`, which is ten bytes with the literal in the four later parcels, or loaded from a literal pool with `MOV =K, Rd`, written with an explicit `=`; nothing is pooled silently. `MOV $imm` is one mnemonic for every size of constant: the assembler picks the two-, four-, six- or ten-byte form that holds it.
+**9.4.5** A constant wider than 32 bits is either written in the instruction, `MOV $imm64, Rd`, which is ten bytes with the literal in the four later parcels, or loaded from a literal pool with `MOV =K, Rd`, written with an explicit `=`; nothing is pooled silently. `MOV $imm` is one mnemonic for every size of constant: the assembler picks the two-, four-, six- or ten-byte form that holds it.<a id="id10507"></a>
 
-**9.4.6** In a one-parcel form a 3-bit register field is not a register number but an index into a table of the eight hottest registers, `R0 R1 R8 R2 SP R3 R9 R10`. A 4-bit field indexes the sixteen hottest, `R0 R1 R8 R2 SP R3 R9 R10 R11 R4 R15 R5 R24 R25 R26 R6`. The tables are part of the ABI, and the compiler's register allocator prefers the hot registers.
+**9.4.6** In a one-parcel form a 3-bit register field is not a register number but an index into a table of the eight hottest registers, `R0 R1 R8 R2 SP R3 R9 R10`. A 4-bit field indexes the sixteen hottest, `R0 R1 R8 R2 SP R3 R9 R10 R11 R4 R15 R5 R24 R25 R26 R6`. The tables are part of the ABI, and the compiler's register allocator prefers the hot registers.<a id="id10508"></a>
 
-*Commentary.* **Precedent.** The PDP-11 had the length in the first word, but as a function of both of its six-bit specifiers; Thumb-2 and RISC-V's compressed instructions mix 16- and 32-bit forms with the length in a few bits. Here the length and the identity of the instruction are one match on the prefix. **Trade-offs.** Byte-granular encoding, as in x86, buys perhaps a tenth of the code size and costs a full alignment rotator and cross-line splice logic in the fetch path on a 64-bit datapath; this CPU refuses it. A hot-register index buys a one-parcel form and costs a rule for the compiler: a value that lives in one of the eight (for the 4-bit fields, sixteen) hottest registers is cheaper to use, which the allocator learns, and the ABI cannot move the tables without changing the encoding. Forcing an instruction to stay inside an eight-byte window would simplify fetch and would cost 5% to 10% of code size in padding. **Improvements.** `MOV $imm64, Rd` takes a 64-bit constant in one instruction instead of a literal-pool load, at ten bytes against six, the literal not counting against the three-parcel rule. **Benefits.** The measured average is 2.7 to 3.3 bytes an instruction (9.2.13). **Modern comparables.** AArch64 and RISC-V have fixed or two-length encodings; x86 has byte-granular ones; this CPU has parcel-granular ones with three common lengths. **Impact.** *Kernel:* a one-parcel form is cheaper in kernel text with no source change. *Compiler:* the assembler picks the shortest form, branch and call relaxation is a length choice, and the cost model knows 2, 4 and 6 bytes and which registers are hot. *Hardware:* the fetch unit has a parcel buffer and a length lookup on the first parcel; no instruction crosses more than two parcel-aligned windows of eight bytes except the ten-byte `MOV` of a 64-bit constant.
+*Commentary.* **Precedent.** The PDP-11 had the length in the first word, but as a function of both of its six-bit specifiers; Thumb-2 and RISC-V's compressed instructions mix 16- and 32-bit forms with the length in a few bits. Here the length and the identity of the instruction are one match on the prefix. **Trade-offs.** Byte-granular encoding, as in x86, buys perhaps a tenth of the code size and costs a full alignment rotator and cross-line splice logic in the fetch path on a 64-bit datapath; this CPU refuses it. A hot-register index buys a one-parcel form and costs a rule for the compiler: a value that lives in one of the eight (for the 4-bit fields, sixteen) hottest registers is cheaper to use, which the allocator learns, and the ABI cannot move the tables without changing the encoding. Forcing an instruction to stay inside an eight-byte window would simplify fetch and would cost 5% to 10% of code size in padding. **Improvements.** `MOV $imm64, Rd` takes a 64-bit constant in one instruction instead of a literal-pool load, at ten bytes against six, the literal not counting against the three-parcel rule. **Benefits.** The measured average is 2.7 to 3.3 bytes an instruction ([9.2.13](#id10490)). **Modern comparables.** AArch64 and RISC-V have fixed or two-length encodings; x86 has byte-granular ones; this CPU has parcel-granular ones with three common lengths. **Impact.** *Kernel:* a one-parcel form is cheaper in kernel text with no source change. *Compiler:* the assembler picks the shortest form, branch and call relaxation is a length choice, and the cost model knows 2, 4 and 6 bytes and which registers are hot. *Hardware:* the fetch unit has a parcel buffer and a length lookup on the first parcel; no instruction crosses more than two parcel-aligned windows of eight bytes except the ten-byte `MOV` of a 64-bit constant.
 
-## 9.5 Addressing modes
+## 9.5 Addressing modes<a id="id10509"></a>
 
-**9.5.1** The addressing mode is not a field: it is the leaf, whose form lists the shape of each operand. The assembly language has the eight modes below, and the assembler gives each operand the shortest leaf that holds it.
+**9.5.1** The addressing mode is not a field: it is the leaf, whose form lists the shape of each operand. The assembly language has the eight modes below, and the assembler gives each operand the shortest leaf that holds it.<a id="id10510"></a>
 
 | Syntax | Effect | One parcel | Two parcels | Three parcels |
 |---|---|---|---|---|
@@ -107,56 +107,56 @@
 | `(Rn)+d` | post-increment by a stride `d` (0: the operand size) | none | 12-bit stride | none |
 | `-(Rn)` or `(Rn)-d` | pre-decrement by a stride (0: the operand size) | none | 12-bit stride | none |
 
-**9.5.2** The machine's word is 16 bits, as the PDP-11's was, and an operation says how many bits it works on, and of what kind, as a dotted suffix of its mnemonic: a kind letter and a width in bits. `.s8`, `.s16`, `.s32` and `.s64` are signed integers, `.u8`, `.u16`, `.u32` and `.u64` unsigned integers, and `.f16`, `.f32` and `.f64` are the floating-point formats `binary16`, `binary32` and `binary64`; there is no 8-bit floating-point format, and `.f8` is refused as no such format. A bare mnemonic is the default, 64 bits, and is the same word as its explicit `.s64`, `.u64` or `.f64` spelling: `MOV` is `MOV.s64`, `AADD` is `AADD.s64`, `FADD` is `FADD.f64`. The suffix is part of the word and so it is on every operand of the instruction at once: no register carries a mark of a width, and so there is no case of a width on the destination register or of two operands that disagree; a constant has no width of its own, but a number or a symbol may say how its value reads, which is a different mark (9.5.4). The words that take a suffix are `MOV` (and `MOV.user`, 9.6.9), `BSWAP`, `ROR`, `DIV`, `MOD`, `MULH`, `MUL`, `MIN` and `MAX`, the atomics, the floating-point arithmetic and `FCVT`; any other word refuses one. The notation keeps no letters for the widths, no `b`, `w`, `l` or `q`: the letters of the PDP-11 and the VAX would not say unsigned, or single precision, and the kind letter and the number do.
+**9.5.2** The machine's word is 16 bits, as the PDP-11's was, and an operation says how many bits it works on, and of what kind, as a dotted suffix of its mnemonic: a kind letter and a width in bits. `.s8`, `.s16`, `.s32` and `.s64` are signed integers, `.u8`, `.u16`, `.u32` and `.u64` unsigned integers, and `.f16`, `.f32` and `.f64` are the floating-point formats `binary16`, `binary32` and `binary64`; there is no 8-bit floating-point format, and `.f8` is refused as no such format. A bare mnemonic is the default, 64 bits, and is the same word as its explicit `.s64`, `.u64` or `.f64` spelling: `MOV` is `MOV.s64`, `AADD` is `AADD.s64`, `FADD` is `FADD.f64`. The suffix is part of the word and so it is on every operand of the instruction at once: no register carries a mark of a width, and so there is no case of a width on the destination register or of two operands that disagree; a constant has no width of its own, but a number or a symbol may say how its value reads, which is a different mark ([9.5.4](#id10513)). The words that take a suffix are `MOV` (and `MOV.user`, [9.6.9](#id10527)), `BSWAP`, `ROR`, `DIV`, `MOD`, `MULH`, `MUL`, `MIN` and `MAX`, the atomics, the floating-point arithmetic and `FCVT`; any other word refuses one. The notation keeps no letters for the widths, no `b`, `w`, `l` or `q`: the letters of the PDP-11 and the VAX would not say unsigned, or single precision, and the kind letter and the number do.<a id="id10511"></a>
 
-**9.5.3** The kind says one of two things: how a value is widened into the 64-bit register (a load, a conversion between registers, what a 4-byte atomic or a 32-bit rotate leaves in its destination), or how two values are compared (`DIV`, `MIN`, `AMAX`). Where neither happens (a store, a byte swap, the 64-bit forms, `SC`) the kind means nothing, and both `.s` and `.u` are accepted and are the same instruction. Where the register receives a sign-extended result, only `.s32` is true and `.u32` is refused: the 4-byte atomics that return a value (`CAS`, `SWAP`, `AADD`, `AAND`, `ABIS`, `AXOR`, `LL`) and `ROR.s32`; the zero-extended value is `MOV.u32 Rd, Rd` after the instruction. `AMAX` and `AMIN` take both kinds, for the kind is the comparison, and `AMAX.u32` and `AMIN.u32` return the old value sign-extended, as every 4-byte atomic does. The suffix `.user` before the kind says that the memory operand of a move is a user access. A suffix on a move of a constant is refused: a constant has no width, and the move of a constant is the plain `MOV`. With `(Rn)+` and `-(Rn)` and no stride, the stride is the size the suffix names: `mov.s8 (r1)+, r2` steps by one byte. A word with a suffix that it does not have is an error that names the word and the suffixes it takes: `mov.s9` and `fadd.f8` are not guessed.
+**9.5.3** The kind says one of two things: how a value is widened into the 64-bit register (a load, a conversion between registers, what a 4-byte atomic or a 32-bit rotate leaves in its destination), or how two values are compared (`DIV`, `MIN`, `AMAX`). Where neither happens (a store, a byte swap, the 64-bit forms, `SC`) the kind means nothing, and both `.s` and `.u` are accepted and are the same instruction. Where the register receives a sign-extended result, only `.s32` is true and `.u32` is refused: the 4-byte atomics that return a value (`CAS`, `SWAP`, `AADD`, `AAND`, `ABIS`, `AXOR`, `LL`) and `ROR.s32`; the zero-extended value is `MOV.u32 Rd, Rd` after the instruction. `AMAX` and `AMIN` take both kinds, for the kind is the comparison, and `AMAX.u32` and `AMIN.u32` return the old value sign-extended, as every 4-byte atomic does. The suffix `.user` before the kind says that the memory operand of a move is a user access. A suffix on a move of a constant is refused: a constant has no width, and the move of a constant is the plain `MOV`. With `(Rn)+` and `-(Rn)` and no stride, the stride is the size the suffix names: `mov.s8 (r1)+, r2` steps by one byte. A word with a suffix that it does not have is an error that names the word and the suffixes it takes: `mov.s9` and `fadd.f8` are not guessed.<a id="id10512"></a>
 
-**9.5.4** A number is a pattern of bits before it is anything else: `0xff` is a byte of ones, and whether that is 255 or minus one depends on how a reader takes it. The assembler leaves the value as written, at its full width, and a number or a symbol may carry a dotted mark of its own, with the letters of the suffix of a mnemonic, where the value deviates: `0xff.s8` is minus one, `0xff.u8` is 255. The mark belongs to the value and not to the instruction, so it is not a width of the operation, and it is refused where the value fits neither reading of the width; appendix D gives the rule and a table of examples. A floating-point constant is written `f64(1.5)`, `f32(0.1)` or `f16(1.5)`: the decimal is rounded once to the format and the constant is the number made of the bits, and the dotted mark `.f64` on a number is the other way, which converts nothing and says that the bits are a float's. A leading zero is not a mark of octal: `0o` is, and a number written with a leading zero is an error that says so.
+**9.5.4** A number is a pattern of bits before it is anything else: `0xff` is a byte of ones, and whether that is 255 or minus one depends on how a reader takes it. The assembler leaves the value as written, at its full width, and a number or a symbol may carry a dotted mark of its own, with the letters of the suffix of a mnemonic, where the value deviates: `0xff.s8` is minus one, `0xff.u8` is 255. The mark belongs to the value and not to the instruction, so it is not a width of the operation, and it is refused where the value fits neither reading of the width; appendix D gives the rule and a table of examples. A floating-point constant is written `f64(1.5)`, `f32(0.1)` or `f16(1.5)`: the decimal is rounded once to the format and the constant is the number made of the bits, and the dotted mark `.f64` on a number is the other way, which converts nothing and says that the bits are a float's. A leading zero is not a mark of octal: `0o` is, and a number written with a leading zero is an error that says so.<a id="id10513"></a>
 
-**9.5.5** The deferred modes of the PDP-11 are removed; indirection is done with `JMPI`, `CALLI` and a load.
+**9.5.5** The deferred modes of the PDP-11 are removed; indirection is done with `JMPI`, `CALLI` and a load.<a id="id10514"></a>
 
-**9.5.6** At most one register side effect occurs per instruction, and it is committed at retirement; a fault discards it.
+**9.5.6** At most one register side effect occurs per instruction, and it is committed at retirement; a fault discards it.<a id="id10515"></a>
 
-**9.5.7** A pc-relative operand is measured in bytes from the first parcel of the instruction; the field counts bytes for a memory operand and parcels for a branch or call. A branch has a field of 6 to 9 bits in one parcel (±64 to ±512 bytes), 16 bits in two (±64 KiB) and 32 bits in three (±4 GiB); a `CALL` has 18 bits in two parcels (±256 KiB) and 32 in three; a `LEA` or a load through `d(PC)` reaches ±2 KiB to ±32 KiB in two parcels and ±2 GiB in three. The dictionary lists the width and reach of every operand shape.
+**9.5.7** A pc-relative operand is measured in bytes from the first parcel of the instruction; the field counts bytes for a memory operand and parcels for a branch or call. A branch has a field of 6 to 9 bits in one parcel (±64 to ±512 bytes), 16 bits in two (±64 KiB) and 32 bits in three (±4 GiB); a `CALL` has 18 bits in two parcels (±256 KiB) and 32 in three; a `LEA` or a load through `d(PC)` reaches ±2 KiB to ±32 KiB in two parcels and ±2 GiB in three. The dictionary lists the width and reach of every operand shape.<a id="id10516"></a>
 
-**9.5.8** The assembler cannot know the distance to a symbol in another object, so it writes such a `CALL` or `LEA` of a data symbol in its long form (six bytes) with a relocation; the linker lays out the sections, gives each such instruction the shortest form that reaches (a 4-byte `CALL` within ±256 KiB, a 4-byte `LEA` or pc-relative load within ±32 KiB, a 4-byte `JMP` or `MOVCALL` within ±64 KiB) and moves everything behind it. It grows each instruction from its shortest form, so the lengths only grow and the iteration ends. Relaxation is on by default; `as64 --no-relax` and `ld64 --no-relax` give the unrelaxed bytes.
+**9.5.8** The assembler cannot know the distance to a symbol in another object, so it writes such a `CALL` or `LEA` of a data symbol in its long form (six bytes) with a relocation; the linker lays out the sections, gives each such instruction the shortest form that reaches (a 4-byte `CALL` within ±256 KiB, a 4-byte `LEA` or pc-relative load within ±32 KiB, a 4-byte `JMP` or `MOVCALL` within ±64 KiB) and moves everything behind it. It grows each instruction from its shortest form, so the lengths only grow and the iteration ends. Relaxation is on by default; `as64 --no-relax` and `ld64 --no-relax` give the unrelaxed bytes.<a id="id10517"></a>
 
-*Commentary on 9.5.1, 9.5.7 and 9.5.8.* **Precedent.** The PDP-11 chose the mode in each six-bit specifier; x86 chooses it in ModR/M and SIB; here the leaf chooses it, and the cost of a mode is the length of the leaf that has it. **Trade-offs.** The scaled index is the thin case: its shortest form has a 6-bit displacement, and `d(DP)` has only the six-byte load form, so a thread-local access through `DP` costs six bytes. Relaxation turns the assembler's guess into the linker's measurement: it saved 3.76% of the text of the corpus (an upper bound for the reach of the 4-byte call, since the corpus stub places symbols right behind each file) and 1.65% of the linked text of the six large programs; external calls, 6 bytes each, are the bulk. **Improvements.** The stride of the post-increment and pre-decrement is the same field in every leaf, so an array of 16-byte records is one instruction per element; the scaled index takes a conversion of a narrower index in the compiler (`bs_ec`'s inner loop, 31% fewer instructions). **Benefits.** An object file from `as64` is correct without relaxation and smaller with it, and a program linked either way produces the same output on the six large programs. **Modern comparables.** RISC-V's linker relaxes `call` and `lui`/`addi` pairs for the same reason; AArch64 needs linker veneers for far branches. **Impact.** *Kernel:* the kernel is relaxed like any other program, and text near the reach limits is smaller by the 4-byte forms. *Compiler:* it emits the long form for an external symbol and leaves the choice to the linker; it prefers scaled index and strided autoincrement where its loops allow (appendix E, E.4). *Hardware:* nothing: the address adder takes a field and a base in every leaf.
+*Commentary on [9.5.1](#id10510), [9.5.7](#id10516) and [9.5.8](#id10517).* **Precedent.** The PDP-11 chose the mode in each six-bit specifier; x86 chooses it in ModR/M and SIB; here the leaf chooses it, and the cost of a mode is the length of the leaf that has it. **Trade-offs.** The scaled index is the thin case: its shortest form has a 6-bit displacement, and `d(DP)` has only the six-byte load form, so a thread-local access through `DP` costs six bytes. Relaxation turns the assembler's guess into the linker's measurement: it saved 3.76% of the text of the corpus (an upper bound for the reach of the 4-byte call, since the corpus stub places symbols right behind each file) and 1.65% of the linked text of the six large programs; external calls, 6 bytes each, are the bulk. **Improvements.** The stride of the post-increment and pre-decrement is the same field in every leaf, so an array of 16-byte records is one instruction per element; the scaled index takes a conversion of a narrower index in the compiler (`bs_ec`'s inner loop, 31% fewer instructions). **Benefits.** An object file from `as64` is correct without relaxation and smaller with it, and a program linked either way produces the same output on the six large programs. **Modern comparables.** RISC-V's linker relaxes `call` and `lui`/`addi` pairs for the same reason; AArch64 needs linker veneers for far branches. **Impact.** *Kernel:* the kernel is relaxed like any other program, and text near the reach limits is smaller by the 4-byte forms. *Compiler:* it emits the long form for an external symbol and leaves the choice to the linker; it prefers scaled index and strided autoincrement where its loops allow (appendix E, [E.4](appendix-e-evidence.md#id10688)). *Hardware:* nothing: the address adder takes a field and a base in every leaf.
 
 *Commentary.* **Precedent.** The PDP-11 had eight modes for each of eight registers, with a deferred flavour of each, and it made `*p++` and `*--p` single instructions. **Trade-offs.** Dropping the deferred modes removes the case where a fault occurs after a register has been updated at an address that itself came from a load; keeping the strided autoincrement costs nothing, because the undo information was already a delta (the PDP-11's `MMR1` recorded an amount for the same reason). **Improvements.** The increment is a stride, so walking an array of 16-byte records is one instruction; the PC-relative modes count from the instruction itself, so a branch needs no adjustment and `LEA` reads the PC. **Benefits.** Address generation is one adder pass, never load-then-add, which is the difference between one cycle and a long path on an FPGA. **Modern comparables.** AArch64 has pre- and post-indexed forms with an immediate; x86 has scaled index with a base; RISC-V has base plus immediate only. **Impact.** *Kernel:* A strided autoincrement walks a table of records, and `d(DP)` reaches the per-CPU structure in one instruction. *Compiler:* The modes match C idioms (`*p++`, `a[i]`) one-to-one, and dropping the deferred modes removes the cases the selector would otherwise have to consider. *Hardware:* Address generation is one adder pass, never load-then-add, and the PC-relative base is the first parcel, so no adjustment is needed.
 
-## 9.6 Moves, conversions and address formation
+## 9.6 Moves, conversions and address formation<a id="id10518"></a>
 
 <!-- notation -->
-**The instructions.** Every instruction has an entry in the section of its group, laid out as in a processor reference manual: its mnemonics, its syntax, its encoding (the chart of its layout and the list of all its layouts, each with a chart of its own), its operation in pseudocode, the exception flags it raises if it is a floating-point instruction, the exceptions it can take, and where the manual explains the matter it touches (*Cf.*). Every instruction, the atomic and the system instructions included, has its official entry below (sections 9.13 and 9.14 for those two groups); the chapters on the kernel and on several processors give the reasons, and an entry may point back to them for a fuller explanation. In the pseudocode, ← is assignment, = and ≠ compare, × and ÷ multiply and divide, and `M[a]` is memory at address `a`. Numbers that are encodings (prefixes, sub-opcodes, field values) are written in binary. Masks are binary too, with a subscript 2 to mark the base (`Rn & 111₂` keeps the low three bits). The layouts are generated from the grammars of the encodings, `spec/grammars.d/22-enc-vocabulary.hbnf` and the grammar of the CPU, so a chart here cannot disagree with the assembler, the linker or the simulator. The aliases, the constants, the lists of the mnemonics and the bit layouts of every opcode are in the [reference tables](dictionary/index.md).
+**The instructions.** Every instruction has an entry in the section of its group, laid out as in a processor reference manual: its mnemonics, its syntax, its encoding (the chart of its layout and the list of all its layouts, each with a chart of its own), its operation in pseudocode, the exception flags it raises if it is a floating-point instruction, the exceptions it can take, and where the manual explains the matter it touches (*Cf.*). Every instruction, the atomic and the system instructions included, has its official entry below (sections [9.13](#id10577) and [9.14](#id10581) for those two groups); the chapters on the kernel and on several processors give the reasons, and an entry may point back to them for a fuller explanation. In the pseudocode, ← is assignment, = and ≠ compare, × and ÷ multiply and divide, and `M[a]` is memory at address `a`. Numbers that are encodings (prefixes, sub-opcodes, field values) are written in binary. Masks are binary too, with a subscript 2 to mark the base (`Rn & 111₂` keeps the low three bits). The layouts are generated from the grammars of the encodings, `spec/grammars.d/22-enc-vocabulary.hbnf` and the grammar of the CPU, so a chart here cannot disagree with the assembler, the linker or the simulator. The aliases, the constants, the lists of the mnemonics and the bit layouts of every opcode are in the [reference tables](dictionary/index.md).
 
 **The stories.** An instruction that is not common (the PDP-11 core and the operations every architecture has carry none) is followed by *Why it is here*: the machine the idea came from and the reason it was chosen, with the measurements that bear on it. Where no reason is recorded, the paragraph says so. The documents behind the paragraphs are listed in [appendix E](appendix-e-evidence.md).
 
-**Notation.** `Rd` is the destination register, `Rs` the first source, `Rt` the second, `Ru` the third; the assembler writes the destination last, and the operands of a chart are numbered `op1`, `op2`, ... in the order of the assembly syntax. A suffix on a mnemonic names the width and the kind that the operands do not show: a memory operand has no width of its own, and a register holds no format. Where a suffix on the mnemonic is not enough, the formats are written on the operands, as in `fcvt r1.f16, r2.f32`. `rm` is a general operand: a register, or a memory operand, an immediate, a pc-relative or an absolute address, by the addressing forms that the layouts of the instruction give (section 9.5). `EA(rm)` is its effective address. `M[a]` is memory, `M8[a]` one byte. `sext` and `zext` sign- and zero-extend. In the charts the bits of a parcel are numbered from 15 at the left, a shaded box is a fixed value, and a white box is a field that varies.
+**Notation.** `Rd` is the destination register, `Rs` the first source, `Rt` the second, `Ru` the third; the assembler writes the destination last, and the operands of a chart are numbered `op1`, `op2`, ... in the order of the assembly syntax. A suffix on a mnemonic names the width and the kind that the operands do not show: a memory operand has no width of its own, and a register holds no format. Where a suffix on the mnemonic is not enough, the formats are written on the operands, as in `fcvt r1.f16, r2.f32`. `rm` is a general operand: a register, or a memory operand, an immediate, a pc-relative or an absolute address, by the addressing forms that the layouts of the instruction give (section [9.5](#id10509)). `EA(rm)` is its effective address. `M[a]` is memory, `M8[a]` one byte. `sext` and `zext` sign- and zero-extend. In the charts the bits of a parcel are numbered from 15 at the left, a shaded box is a fixed value, and a white box is a field that varies.
 
 **Registers.** The pdp64 has 32 registers, `R0` to `R31`. A register field of an instruction is the full number of bits (5), or fewer where the field names one of the hot registers; the entries that name `R0` to `R15` apply to `R16` to `R31` too; the hot-register tables are part of the ABI: the 3-bit fields hold, in order, `R0` `R1` `R8` `R2` `SP` `R3` `R9` `R10`; the 4-bit fields hold, in order, `R0` `R1` `R8` `R2` `SP` `R3` `R9` `R10` `R11` `R4` `R15` `R5` `R24` `R25` `R26` `R6`. `PUSHM` and `POPM` take a 32-bit mask.
 <!-- /notation -->
 
-*Cf. section 6.7 for the memory types that decide whether an access is cached, and section 6.4 for what a faulting load leaves behind.*
+*Cf. section [6.7](06-kernel.md#id10288) for the memory types that decide whether an access is cached, and section [6.4](06-kernel.md#id10276) for what a faulting load leaves behind.*
 
-**9.6.1** `MOV.s64`, `MOV.s32`, `MOV.s16` and `MOV.s8` load and store 64, 32, 16 and 8 bits, and the loads sign-extend; `MOV.u32`, `MOV.u16` and `MOV.u8` load with zero extension. The bare `MOV` is `MOV.s64`, and `MOV.u64` is the same word, for a 64-bit move extends nothing. A store does not extend, so `MOV.u8 r1, (r2)` is the store `MOV.s8 r1, (r2)`: both are accepted and are the same instruction. A load whose source is a constant has no width, and `MOV.s8 $5, r1` is refused.
+**9.6.1** `MOV.s64`, `MOV.s32`, `MOV.s16` and `MOV.s8` load and store 64, 32, 16 and 8 bits, and the loads sign-extend; `MOV.u32`, `MOV.u16` and `MOV.u8` load with zero extension. The bare `MOV` is `MOV.s64`, and `MOV.u64` is the same word, for a 64-bit move extends nothing. A store does not extend, so `MOV.u8 r1, (r2)` is the store `MOV.s8 r1, (r2)`: both are accepted and are the same instruction. A load whose source is a constant has no width, and `MOV.s8 $5, r1` is refused.<a id="id10519"></a>
 
-**9.6.2** With a register operand, the same opcodes are the conversion set: `MOV.s8 R1, R2` sign-extends the low byte, `MOV.u16 R1, R2` zero-extends the low word. A register is always written in full, so the destination is the whole register. An integer-to-integer conversion is always a `MOV`: there is no `FCVT` between two integers.
+**9.6.2** With a register operand, the same opcodes are the conversion set: `MOV.s8 R1, R2` sign-extends the low byte, `MOV.u16 R1, R2` zero-extends the low word. A register is always written in full, so the destination is the whole register. An integer-to-integer conversion is always a `MOV`: there is no `FCVT` between two integers.<a id="id10520"></a>
 
-**9.6.3** `LEA` forms an effective address; `LEA 0(PC), Rn` reads the program counter.
+**9.6.3** `LEA` forms an effective address; `LEA 0(PC), Rn` reads the program counter.<a id="id10521"></a>
 
-**9.6.4** A move, a load or a store writes its destination and nothing else.
+**9.6.4** A move, a load or a store writes its destination and nothing else.<a id="id10522"></a>
 
-**9.6.5** A plain load or store works at any address in memory: there is no alignment fault for memory, and so no separate unaligned move. The one place it does not is strongly ordered device memory, below. A plain access is a `MOV` form and any instruction whose memory operand is read or written once (the stack, the arithmetic with a memory operand, the read-modify-write forms). An access that is not aligned to its size is one access for the program and, where it crosses a boundary of a cache line or of a page, two for the machine; the core that executes it sees it whole, and **nothing of it changes if any part of it faults**: a store that crosses into a page that faults writes none of its bytes, a load that does leaves its destination register as it was, and the fault is precise on whichever page refuses it, with `EVA` the address of the access when its first page refuses and the first byte of the second page when that one does. To the other cores and to devices the two halves are two accesses, in ascending address order (7.5.3). The atomics keep the alignment fault (7.4.7); so do `PUSHX` and `POPX` and the operands of the vector blocks, and the block copies move bytes and have none to make. Normal cached and uncached memory and device weakly ordered memory (memory types 0, 1 and 2, 6.7.4) take such an access as just described. Strongly ordered device memory (type 3) does not: every access to it goes to the device in the order written, one at a time and never combined, so an access that is not aligned to its size would be two transactions on the device, a clear-on-read register read twice or a data register written in halves. A plain access that is not aligned to its size to a page of that type takes the misalignment fault, precise, with nothing performed: no byte read or written, no register of the device touched, the destination register as it was, `EVA` the address of the access and `EPC` the instruction (9.6.6). The registers of a device are accessed at their own width (5.3.4), so a driver that maps them as the device type never meets the fault.
+**9.6.5** A plain load or store works at any address in memory: there is no alignment fault for memory, and so no separate unaligned move. The one place it does not is strongly ordered device memory, below. A plain access is a `MOV` form and any instruction whose memory operand is read or written once (the stack, the arithmetic with a memory operand, the read-modify-write forms). An access that is not aligned to its size is one access for the program and, where it crosses a boundary of a cache line or of a page, two for the machine; the core that executes it sees it whole, and **nothing of it changes if any part of it faults**: a store that crosses into a page that faults writes none of its bytes, a load that does leaves its destination register as it was, and the fault is precise on whichever page refuses it, with `EVA` the address of the access when its first page refuses and the first byte of the second page when that one does. To the other cores and to devices the two halves are two accesses, in ascending address order ([7.5.3](07-smp.md#id10399)). The atomics keep the alignment fault ([7.4.7](07-smp.md#id10393)); so do `PUSHX` and `POPX` and the operands of the vector blocks, and the block copies move bytes and have none to make. Normal cached and uncached memory and device weakly ordered memory (memory types 0, 1 and 2, [6.7.4](06-kernel.md#id10293)) take such an access as just described. Strongly ordered device memory (type 3) does not: every access to it goes to the device in the order written, one at a time and never combined, so an access that is not aligned to its size would be two transactions on the device, a clear-on-read register read twice or a data register written in halves. A plain access that is not aligned to its size to a page of that type takes the misalignment fault, precise, with nothing performed: no byte read or written, no register of the device touched, the destination register as it was, `EVA` the address of the access and `EPC` the instruction ([9.6.6](#id10524)). The registers of a device are accessed at their own width ([5.3.4](05-drivers.md#id10208)), so a driver that maps them as the device type never meets the fault.<a id="id10523"></a>
 
-**9.6.6** An access that touches two pages is judged by the stricter of the two: if either page is strongly ordered device memory and the access is not aligned to its size, it takes the misalignment fault, however little of it lies in that page. The memory type of a page is the stricter of its types in the stages of translation that map it (the larger code), and with translation off the address decides: a physical address at which a device answers is strongly ordered.
+**9.6.6** An access that touches two pages is judged by the stricter of the two: if either page is strongly ordered device memory and the access is not aligned to its size, it takes the misalignment fault, however little of it lies in that page. The memory type of a page is the stricter of its types in the stages of translation that map it (the larger code), and with translation off the address decides: a physical address at which a device answers is strongly ordered.<a id="id10524"></a>
 
 
-**9.6.7** A runtime that keeps a 3-bit type tag in the low bits of a pointer cannot rely on a fault to find a pointer with the wrong tag: the access through it simply works, at an address that is not aligned. The check is explicit and is one four-byte instruction, `BNTAG Rn, $T, slow`, placed before the access, which is then made with the tag taken off by the displacement, `MOV k-T(Rn), Rd`; on the way that has the right tag the branch is not taken. One check covers every access made through the same pointer, so a cell whose `car` and `cdr` are both read is checked once; and where a loop already tests its pointer (a list walk that tests for the end) `BTAG` makes that test and the type check at once, so the check costs nothing. An array index is bounds checked by `CTCC` as before, and a pointer whose tag is checked before a loop is not checked again inside it. A table dispatch on the tag is `JTAG`.
+**9.6.7** A runtime that keeps a 3-bit type tag in the low bits of a pointer cannot rely on a fault to find a pointer with the wrong tag: the access through it simply works, at an address that is not aligned. The check is explicit and is one four-byte instruction, `BNTAG Rn, $T, slow`, placed before the access, which is then made with the tag taken off by the displacement, `MOV k-T(Rn), Rd`; on the way that has the right tag the branch is not taken. One check covers every access made through the same pointer, so a cell whose `car` and `cdr` are both read is checked once; and where a loop already tests its pointer (a list walk that tests for the end) `BTAG` makes that test and the type check at once, so the check costs nothing. An array index is bounds checked by `CTCC` as before, and a pointer whose tag is checked before a loop is not checked again inside it. A table dispatch on the tag is `JTAG`.<a id="id10525"></a>
 
-**9.6.8** The one-parcel forms abbreviate the common cases: loads and stores through a hot base register or the stack pointer at small offsets, `LEA` from `SP`, and `MOV $imm, rd` with an immediate of up to seven bits.
+**9.6.8** The one-parcel forms abbreviate the common cases: loads and stores through a hot base register or the stack pointer at small offsets, `LEA` from `SP`, and `MOV $imm, rd` with an immediate of up to seven bits.<a id="id10526"></a>
 
-**9.6.9** A load or store may be qualified `.user`, written before the kind: `MOV.user.s8`, `MOV.user.u8`, and the bare `MOV.user` for 64 bits. The memory operand is accessed with user privilege, which is how the kernel reaches user memory past the user-memory guard of 6.11; a `.user` move between registers is refused, for it has no memory operand. The block copy has the same qualifier for each of its sides, `MCPY.UR` and `MCPY.UW`.
+**9.6.9** A load or store may be qualified `.user`, written before the kind: `MOV.user.s8`, `MOV.user.u8`, and the bare `MOV.user` for 64 bits. The memory operand is accessed with user privilege, which is how the kernel reaches user memory past the user-memory guard of [6.11](06-kernel.md#id10321); a `.user` move between registers is refused, for it has no memory operand. The block copy has the same qualifier for each of its sides, `MCPY.UR` and `MCPY.UW`.<a id="id10527"></a>
 
 *Commentary.* **Precedent.** The PDP-11 had `MOV` and `MOVB` with a byte sign-extended into a register; the VAX had a sized `MOV` for every width. The word carries the width, as it did for them, and the kind and the width in bits are a suffix, which says unsigned where the letter could not. **Trade-offs.** Keeping the sized loads costs extra opcodes against a quad-only design, but without `MOV.s32` a struct field load becomes two `MOV.s16`s, a shift and an or, and ELF, timestamps and most on-disk and wire structures are full of 32- and 16-bit fields. **Improvements.** There is no separate `CVT` group: the conversions are the moves with a register source, so they cost nothing. **Benefits.** No partial-register state anywhere. **Modern comparables.** AArch64 and RISC-V have the same sized loads with sign and zero extension; x86-64 keeps 8- and 16-bit register writes that preserve the upper bits, which makes narrow writes depend on the old value. **Use.** `LEA 0(PC)` is how a position-independent program finds itself; a plain load reads a packed on-disk or network structure at whatever address it has. **Impact.** *Kernel:* `LEA 0(PC)` lets position-independent kernel code find itself; the plain moves read packed on-disk and network structures where they lie. *Compiler:* Sized loads avoid the shift, mask and or of a struct-field read, and the conversions are moves, so no separate conversion selection exists. *Hardware:* No partial-register write anywhere; the conversions reuse the load-extend path.
 
@@ -196,13 +196,13 @@ MOV.user: as MOV, with the memory operand checked as a user-mode access: the pag
         and permit R (a load) or W (a store); a kernel page takes the protection abort
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 A register is always written in full: a narrow load sign-extends to 64 bits and there is no partial-register write anywhere. The width and the kind are a suffix of the word (`MOV.s8`, `MOV.s16`, `MOV.s32`, `MOV`, and `MOV.u8`, `MOV.u16`, `MOV.u32` for zero extension). `MOV.s8 R1, R2` sign-extends the low byte of `R1` into `R2` and `MOV.u8 R1, R2` zero-extends it: these are the conversion set. There is no zero-extending 64-bit move: `MOV.u64` is `MOV`. `MOV.user` is the same move with the memory operand checked as a user-mode access.
 
 **Why it is here.** A 64-bit constant otherwise comes from the literal pool. The mnemonic does not say how long the instruction is: `MOV $imm, Rd` is the one word for every constant, and the assembler picks the two-, four-, six- or ten-byte form. The alignment fault had been the one trap of an ordinary access, and it had been useful as a free tag check of tagged pointers; the explicit tag branches are the check now. ARM and x86 do the same (*unverified*); RISC-V leaves it to the implementation, which is the opposite of one binary for every core, so it is not the precedent. Copying between the kernel and the user is where kernels pay for the user-memory guard. x86 opens a window with `STAC` and closes it with `CLAC` (35 and 53 sites in the kernel-assembly corpus), and a forgotten `CLAC` on an error path is the bug class; Arm's `LDTR` and `STTR` make the access itself unprivileged (52 sites), but only for plain loads and stores. I accepted four of its five leanings; the fifth, keeping `PSW.UA`, `STUA` and `CLUA` beside the new qualifier, I gave up on 2026-11-25: one mechanism is enough, and it is the one that cannot be left open.
 
-**Cf.** 6.7 for the memory type that decides whether the access is cached; 6.4 for what a faulting access leaves behind; 6.11 (the user-memory guard).
+**Cf.** [6.7](06-kernel.md#id10288) for the memory type that decides whether the access is cached; [6.4](06-kernel.md#id10276) for what a faulting access leaves behind; [6.11](06-kernel.md#id10321) (the user-memory guard).
 
 <a id="w-movq"></a>
 #### MOV
@@ -774,7 +774,7 @@ Rd ← EA(rm)          ; no memory access
 
 `LEA 0(PC), Rd` is how the program counter is read: it puts the address of the `LEA` itself in `Rd`. The base of every PC-relative displacement is the address of the first parcel of the instruction.
 
-**Why it is here.** The PDP-11 and the VAX made the program counter a register (R7, R15). Here the program counter is kept out of the register file, because every register write would then be a potential branch, and a read-only view of it (R7 as a view of the PC) is refused, because it would fix for ever *which* PC is meant (ARM32 is stuck with `PC+8`). `LEA 0(PC), Rn` gives the capability without the commitment: the address of the instruction itself, in one instruction. The same instruction forms any address PC-relatively, which is what makes position-independent code free (section 9.16).
+**Why it is here.** The PDP-11 and the VAX made the program counter a register (R7, R15). Here the program counter is kept out of the register file, because every register write would then be a potential branch, and a read-only view of it (R7 as a view of the PC) is refused, because it would fix for ever *which* PC is meant (ARM32 is stuck with `PC+8`). `LEA 0(PC), Rn` gives the capability without the commitment: the address of the instruction itself, in one instruction. The same instruction forms any address PC-relatively, which is what makes position-independent code free (section [9.16](#id10586)).
 
 
 <a id="w-mov2"></a>
@@ -847,7 +847,7 @@ The block copy of a copy-in (`MCPY.UR`) and of a copy-out (`MCPY.UW`): the user-
 
 **Why it is here.** The block copy is how a kernel copies a buffer, and it had no user-qualified form, which was the reason to keep the status bit and its two instructions. It has two now, one for each direction, because a copy-in reads user memory and writes kernel memory and a copy-out the other way round; a qualifier that said both sides were user would fault on the kernel side.
 
-**Cf.** 6.11 (the user-memory guard).
+**Cf.** [6.11](06-kernel.md#id10321) (the user-memory guard).
 
 <a id="w-mcpy-ur"></a>
 #### MCPY.ur
@@ -864,30 +864,30 @@ Operation and exceptions as for the entry MCPYU above; 1 layout form, each a cha
 Operation and exceptions as for the entry MCPYU above; 1 layout form, each a chart of its own (above).
 <!-- /entries:9.6 -->
 
-## 9.7 Integer arithmetic
+## 9.7 Integer arithmetic<a id="id10528"></a>
 
-*Cf. section 6.3 for the divide-by-zero vector (`DIV`, `DIV.u64`, `MOD`, `MOD.u64`).*
+*Cf. section [6.3](06-kernel.md#id10262) for the divide-by-zero vector (`DIV`, `DIV.u64`, `MOD`, `MOD.u64`).*
 
-**9.7.1** `ADD`, `SUB`, `MUL` and `MULH` are two bytes with register operands; `MULH.u64` (high half of an unsigned product), `DIV`, `DIV.u64`, `MOD` and `MOD.u64` are in the arithmetic escape.
+**9.7.1** `ADD`, `SUB`, `MUL` and `MULH` are two bytes with register operands; `MULH.u64` (high half of an unsigned product), `DIV`, `DIV.u64`, `MOD` and `MOD.u64` are in the arithmetic escape.<a id="id10529"></a>
 
-**9.7.2** There is no compare instruction that leaves its answer in a flag: `CBCC` compares and branches (9.10.5) and `SETCC` compares and writes 0 or 1 (9.7.5). In both the left operand is written first, `cblt Ra, Rb, L` branching when `Ra < Rb`.
+**9.7.2** There is no compare instruction that leaves its answer in a flag: `CBCC` compares and branches ([9.10.5](#id10556)) and `SETCC` compares and writes 0 or 1 ([9.7.5](#id10533)). In both the left operand is written first, `cblt Ra, Rb, L` branching when `Ra < Rb`.<a id="id10530"></a>
 
-**9.7.3** `ADD` and `SUB` write their result and nothing else. The carry out of an addition and the borrow of a subtraction are not kept anywhere: when a program wants one it computes it as a comparison, as 9.7.8 shows.
+**9.7.3** `ADD` and `SUB` write their result and nothing else. The carry out of an addition and the borrow of a subtraction are not kept anywhere: when a program wants one it computes it as a comparison, as [9.7.8](#id10536) shows.<a id="id10531"></a>
 
-**9.7.4** `INC`, `DEC`, `NEG` and `CLR` are single-operand forms that work on a register or memory.
+**9.7.4** `INC`, `DEC`, `NEG` and `CLR` are single-operand forms that work on a register or memory.<a id="id10532"></a>
 
-**9.7.5** `SETCC Ra, Rb, Rd` (or `SETCC Ra, $imm, Rd`) writes 1 into `Rd` if the comparison holds and 0 if it does not, for the ten conditions of the compare-and-branch: `SETEQ`, `SETNE`, `SETLT`, `SETLE`, `SETGT`, `SETGE` and the unsigned `SETCS` (lower, also `SETLO`), `SETCC` (higher or the same, also `SETHIS`), `SETHI` and `SETLOS`. It is how a comparison used as a value is written. The immediate is 8 bits, signed, and is sign-extended to 64 bits for the unsigned conditions too; the instruction is four bytes, and the destination may be one of the sources.
+**9.7.5** `SETCC Ra, Rb, Rd` (or `SETCC Ra, $imm, Rd`) writes 1 into `Rd` if the comparison holds and 0 if it does not, for the ten conditions of the compare-and-branch: `SETEQ`, `SETNE`, `SETLT`, `SETLE`, `SETGT`, `SETGE` and the unsigned `SETCS` (lower, also `SETLO`), `SETCC` (higher or the same, also `SETHIS`), `SETHI` and `SETLOS`. It is how a comparison used as a value is written. The immediate is 8 bits, signed, and is sign-extended to 64 bits for the unsigned conditions too; the instruction is four bytes, and the destination may be one of the sources.<a id="id10533"></a>
 
 ```
         setlt   r1, r2, r3      ; r3 = 1 if r1 < r2 (signed), else 0
         setlos  r1, $9, r4      ; r4 = 1 if r1 <= 9 as an unsigned number
 ```
 
-**9.7.6** I gave the absolute value and the smaller or larger of two numbers no instructions, because the compare, the mask and the select that make them are words the machine has for other reasons, and a mnemonic costs nothing. `ABS`, `MIN`, `MIN.u64`, `MAX` and `MAX.u64` are assembler aliases (`MIN` is `MIN.s64`, and the kind is a suffix of the one word): the assembler writes a fixed short sequence of those words, with no branch, so the time does not depend on the values. `ABS Rs, Rd` is the absolute value of a signed number, and the most negative number stays itself; `MIN Ra, Rb, Rd` is the smaller of two registers and `MAX` the larger, signed, and `MIN.u64` and `MAX.u64` do the same for unsigned numbers (a negative number is a large unsigned one, so `MIN` and `MIN.u64` differ on it). The destination is last, as in every three-register instruction. The sequences are in the entries (9.7). Each writes `R12`, which the ABI makes caller-saved and which the assembler may use for this (9.16.6), and nothing else: no flag exists. `R12` cannot be an operand of these words, and the assembler refuses it.
+**9.7.6** I gave the absolute value and the smaller or larger of two numbers no instructions, because the compare, the mask and the select that make them are words the machine has for other reasons, and a mnemonic costs nothing. `ABS`, `MIN`, `MIN.u64`, `MAX` and `MAX.u64` are assembler aliases (`MIN` is `MIN.s64`, and the kind is a suffix of the one word): the assembler writes a fixed short sequence of those words, with no branch, so the time does not depend on the values. `ABS Rs, Rd` is the absolute value of a signed number, and the most negative number stays itself; `MIN Ra, Rb, Rd` is the smaller of two registers and `MAX` the larger, signed, and `MIN.u64` and `MAX.u64` do the same for unsigned numbers (a negative number is a large unsigned one, so `MIN` and `MIN.u64` differ on it). The destination is last, as in every three-register instruction. The sequences are in the entries ([9.7](#id10528)). Each writes `R12`, which the ABI makes caller-saved and which the assembler may use for this ([9.16.6](#id10592)), and nothing else: no flag exists. `R12` cannot be an operand of these words, and the assembler refuses it.<a id="id10534"></a>
 
-**9.7.7** A range check on a register value, such as an array index, is made with `CBCC` (9.10.5; one unsigned compare tests `0 <= i < n`, because a negative index is a large unsigned number) or with the compare-and-trap words `CT<cc>` (9.14), which keep a table of check sites, with the trap-if-zero and the two-bound check `CHK2`; `ADDV`, `SUBV` and `MULV` check signed overflow.
+**9.7.7** A range check on a register value, such as an array index, is made with `CBCC` ([9.10.5](#id10556); one unsigned compare tests `0 <= i < n`, because a negative index is a large unsigned number) or with the compare-and-trap words `CT<cc>` ([9.14](#id10581)), which keep a table of check sites, with the trap-if-zero and the two-bound check `CHK2`; `ADDV`, `SUBV` and `MULV` check signed overflow.<a id="id10535"></a>
 
-**9.7.8** A number wider than a register is added a register at a time, and the carry out of one word must reach the next. On the PDP-11 every `ADD` left its carry in the `C` flag, and `ADC` (add carry) added that flag into the next word; a double-word addition `a1:a0 += b1:b0`, with `a1:a0` in `r3:r2` and `b1:b0` in `r5:r4`, was three instructions (the high words first, so that the carry the low words leave is the one `ADC` finds):
+**9.7.8** A number wider than a register is added a register at a time, and the carry out of one word must reach the next. On the PDP-11 every `ADD` left its carry in the `C` flag, and `ADC` (add carry) added that flag into the next word; a double-word addition `a1:a0 += b1:b0`, with `a1:a0` in `r3:r2` and `b1:b0` in `r5:r4`, was three instructions (the high words first, so that the carry the low words leave is the one `ADC` finds):<a id="id10536"></a>
 
 ```
         add     r5, r3          / PDP-11: a1 += b1
@@ -984,7 +984,7 @@ The chart is the leaf `LDF-B28-1`, LDF.B28, prefix `011010`. `op1` is `b5d28s-x1
 Rd ← Rd + rm
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 All ALU operations are 64 bits, with no size field.
 
@@ -1054,7 +1054,7 @@ The chart is the leaf `LDF-B28-1`, LDF.B28, prefix `011010`. `op1` is `b5d28s-x1
 Rd ← Rd - rm
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 
 <a id="w-mul"></a>
@@ -1109,7 +1109,7 @@ The chart is the leaf `LDF-B28-1`, LDF.B28, prefix `011010`. `op1` is `b5d28s-x1
 Rd ← (Rd × rm)[63:0]         ; sign-agnostic
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 The low 64 bits of a two's-complement product are the same whether the operands are read as signed or unsigned, so there is one low-half multiply. The mnemonic `MUL.u64` is an alias of `MUL`. The high half is `MULH` (signed) and `MULH.u64` (unsigned).
 
@@ -1143,7 +1143,7 @@ MULH:     Rd ← (sext(Rd) × sext(rm))[127:64]
 MULH.u64: Rd ← (Ra × Rb)[127:64]        ; unsigned
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 With `MULH`, division by a constant is a multiply by a reciprocal and a shift, which is what compilers emit. `MULHSU`, signed times unsigned for a bignum's top limb, is not an instruction: it is built from `MULH` with one correction.
 
@@ -1222,7 +1222,7 @@ BICM: M[EA] ← M[EA] AND NOT Rs
 BISM: M[EA] ← M[EA] OR Rs
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires. Write permission is checked during the read access, so the write cannot fault after the read has succeeded.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires. Write permission is checked during the read access, so the write cannot fault after the read has succeeded.
 
 The forms with a memory destination are in the ordinary memory families of the encoding, with every addressing form.
 
@@ -1358,7 +1358,7 @@ The chart is the leaf `SOF-B28-1`, SOF.B28, prefix `110100000110`. `op1` is `b5d
 rm ← rm + 1
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 
 <a id="w-dec"></a>
@@ -1406,7 +1406,7 @@ The chart is the leaf `SOF-B28-1`, SOF.B28, prefix `110100000110`. `op1` is `b5d
 rm ← rm - 1
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 
 <a id="w-neg"></a>
@@ -1448,7 +1448,7 @@ The chart is the leaf `SOF-B28-1`, SOF.B28, prefix `110100000110`. `op1` is `b5d
 rm ← 0 - rm
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 
 ### DIV: Divide and remainder, signed and unsigned
@@ -1486,7 +1486,7 @@ MOD.u64: Rd ← Ra mod Rb (unsigned)
 
 Division by a constant is a `MULH` and a shift, so a real divide is rare; this is why divide has no two-byte form.
 
-**Cf.** 6.3 (the divide-by-zero vector).
+**Cf.** [6.3](06-kernel.md#id10262) (the divide-by-zero vector).
 
 <a id="w-div"></a>
 #### DIV
@@ -1774,7 +1774,7 @@ The branch-free select is adopted. `Rc` is tested whole, all 64 bits, so any non
 
 **Why it is here.** I adopted the branch-free select when the crypto study asked for it: constant-time code must choose between two values without a branch, and a flag-reading conditional move would put a secret in a flag. `MASKEQZ` and `MASKNEZ` are the select of LoongArch and of RISC-V Zicond (stated from memory in the study, not checked against a manual); the pair and an `OR` make `c ? a : b` in three instructions, against two for `CMP` and a conditional move, but the conditional move would be used at 783 sites in 284,641 instructions (0.28%), and the case for the pair is the constant-time idiom, where the condition is already a register. I confirmed the pair and wrote "looks good" on the section. About 100 look-up tables, one cycle (the study's estimate).
 
-**Cf.** 9.7 (SETCC), docs/crypto-secure-core.md section 2.
+**Cf.** [9.7](#id10528) (SETCC), docs/crypto-secure-core.md section 2.
 
 <a id="w-maskeqz"></a>
 #### MASKEQZ
@@ -1833,7 +1833,7 @@ The fused add, subtract and multiply that check for overflow. The tables of the 
 
 **Why it is here.** Checked arithmetic is what clang `-ftrapv` and `__builtin_*_overflow`, Rust's debug overflow checks, Swift's default arithmetic and Ada's `Constraint_Error` need. I decided the fused `ADDV`, `SUBV` and `MULV`, as the case where one non-destructive instruction beats `ADD` and a check. The corpus cannot size the use: it contains no `BVS` or `BVC` at all, because the overflow builtins were not implemented in the compiler that produced it, and the study says that sanitiser builds are the target. The record gives the precedent only for the trap, not for the fused forms.
 
-**Cf.** 9.14 (the check words), docs/study-proposals.md item 9.
+**Cf.** [9.14](#id10581) (the check words), docs/study-proposals.md item 9.
 
 <a id="w-addv"></a>
 #### ADDV
@@ -1869,17 +1869,17 @@ MULV Rs, Rd
 Operation and exceptions as for the entry OVF above; 1 layout form, each a chart of its own (above).
 <!-- /entries:9.7 -->
 
-## 9.8 Logic, shifts and rotates
+## 9.8 Logic, shifts and rotates<a id="id10537"></a>
 
-**9.8.1** `AND`, `BIC` (bit clear), `BIS` (bit set, the or) and `XOR` are two-byte ALU operations; `COM` is one's complement. A test of bits is `AND` into a scratch register and a compare-and-branch against zero.
+**9.8.1** `AND`, `BIC` (bit clear), `BIS` (bit set, the or) and `XOR` are two-byte ALU operations; `COM` is one's complement. A test of bits is `AND` into a scratch register and a compare-and-branch against zero.<a id="id10538"></a>
 
-**9.8.2** `SHL`, `SHR` and `SAR` shift by a count taken from `rm` (a register, an immediate, or memory); `ASL` and `ASR` are the by-one forms in two bytes.
+**9.8.2** `SHL`, `SHR` and `SAR` shift by a count taken from `rm` (a register, an immediate, or memory); `ASL` and `ASR` are the by-one forms in two bytes.<a id="id10539"></a>
 
-**9.8.3** A shift count of 64 or more shifts the value entirely away.
+**9.8.3** A shift count of 64 or more shifts the value entirely away.<a id="id10540"></a>
 
-**9.8.4** `ROR` rotates right by a register or a constant count (the assembler picks the form: two bytes for a constant count from -8 to 7 of a register that is both source and destination and is one of r0 to r15, a negative count rotating left, and four bytes otherwise); `ROL` is an assembler spelling of the same instruction with the count complemented, `ROL Rs, $n, Rd` being `ROR Rs, $(64-n), Rd`, and takes a constant only, because the count of `ROR` is taken modulo 64 and a rotate left by a register count is `ROR` by the negated register; `ROR.s32` (`ror.s32 r1, $5, r2`) rotates the low 32 bits of a register by a constant count and sign-extends the result, so `ROR.u32` is refused: it would promise a zero-extension that the instruction does not do. `ROR.s64` and `ROR.u64` are the bare `ROR`.
+**9.8.4** `ROR` rotates right by a register or a constant count (the assembler picks the form: two bytes for a constant count from -8 to 7 of a register that is both source and destination and is one of r0 to r15, a negative count rotating left, and four bytes otherwise); `ROL` is an assembler spelling of the same instruction with the count complemented, `ROL Rs, $n, Rd` being `ROR Rs, $(64-n), Rd`, and takes a constant only, because the count of `ROR` is taken modulo 64 and a rotate left by a register count is `ROR` by the negated register; `ROR.s32` (`ror.s32 r1, $5, r2`) rotates the low 32 bits of a register by a constant count and sign-extends the result, so `ROR.u32` is refused: it would promise a zero-extension that the instruction does not do. `ROR.s64` and `ROR.u64` are the bare `ROR`.<a id="id10541"></a>
 
-**9.8.5** `DSHR` is a double-width funnel shift.
+**9.8.5** `DSHR` is a double-width funnel shift.<a id="id10542"></a>
 
 *Commentary.* **Precedent.** The PDP-11 had `ASL`, `ASR`, `ROL` and `ROR` by one through the carry; x86's `SHRD` and ARM's `EXTR` are the funnel shifts. **Trade-offs.** One rotate direction is enough, so there is no by-one `ROL` in a two-byte slot; there is no carry for a rotate to pass through. **Improvements.** The shift count comes from `rm`, not from a fixed register like x86's `CL`, which costs a register shuffle in every hand-written loop. **Benefits.** Multi-precision shifting is `DSHR`, two instructions for any distance. **Modern comparables.** RISC-V and AArch64 have rotates by register and by immediate; x86 has `RCL`/`RCR` through the carry as well. **Use.** `ROR` with a constant and `ROR.s32` are for hashes and ciphers, which rotate by constants; `DSHR` shifts a bignum. **Impact.** *Kernel:* Bit tests and mask operations on the status and page-table words are single instructions. *Compiler:* The shift count may be any register, immediate or memory operand, so the compiler never has to move a count into a fixed register; hashes and ciphers rotate by constants. *Hardware:* The barrel shifter (about 450 lookup tables) serves shifts and rotates,.
 
@@ -1935,7 +1935,7 @@ The chart is the leaf `LDF-B28-1`, LDF.B28, prefix `011010`. `op1` is `b5d28s-x1
 Rd ← Rd AND NOT rm
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 The assembler also accepts `BIC $imm, rm` as `AND $~imm, rm`.
 
@@ -1997,7 +1997,7 @@ The chart is the leaf `LDF-B28-1`, LDF.B28, prefix `011010`. `op1` is `b5d28s-x1
 Rd ← Rd OR rm
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 
 <a id="w-xor"></a>
@@ -2058,7 +2058,7 @@ The chart is the leaf `LDF-B28-1`, LDF.B28, prefix `011010`. `op1` is `b5d28s-x1
 Rd ← Rd XOR rm
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 <a id="w-fneg32"></a>
 **`FNEG.f32`** is an alias of `XOR`: the assembler writes it as that word.
@@ -2126,7 +2126,7 @@ The chart is the leaf `LDF-B28-1`, LDF.B28, prefix `011010`. `op1` is `b5d28s-x1
 Rd ← Rd AND rm
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 <a id="w-fabs32"></a>
 **`FABS.f32`** is an alias of `AND`: the assembler writes it as that word.
@@ -2161,7 +2161,7 @@ SHR: Rd ← (n ≥ 64) ? 0 : Rd >>u n
 SAR: Rd ← (n ≥ 64) ? (Rd < 0 ? -1 : 0) : Rd >>s n
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 The count is read as an unsigned 64-bit value, so a count of 64 or more shifts the value entirely away. Small immediate counts have one-parcel forms (the layouts of this entry); `ASL` and `ASR` are the by-one forms; rotates are `ROR` and `RORI`.
 
@@ -2323,7 +2323,7 @@ The chart is the leaf `SOF-B28-1`, SOF.B28, prefix `110100000110`. `op1` is `b5d
 rm ← 0
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 
 <a id="w-com"></a>
@@ -2365,7 +2365,7 @@ The chart is the leaf `SOF-B28-1`, SOF.B28, prefix `110100000110`. `op1` is `b5d
 rm ← NOT rm
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 A two-byte instruction for a register operand.
 
@@ -2409,7 +2409,7 @@ The chart is the leaf `SOF-B28-1`, SOF.B28, prefix `110100000110`. `op1` is `b5d
 C ← rm[63] ; rm ← rm << 1
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 The by-one form of `SHL`.
 
@@ -2453,26 +2453,26 @@ The chart is the leaf `SOF-B28-1`, SOF.B28, prefix `110100000110`. `op1` is `b5d
 C ← rm[0] ; rm ← rm >>s 1
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 The by-one form of `SAR`.
 <!-- /entries:9.8 -->
 
-## 9.9 Bits, bytes and text
+## 9.9 Bits, bytes and text<a id="id10543"></a>
 
-**9.9.1** The bit-and-field escape provides `CLZ`, `CTZ`, `CLO`, `CTO` (count leading and trailing zeros and ones), `POPCNT`, `BSWAP`, `BSWAP.u16`, `BSWAP.u32` (the last two swap the bytes of each 16-bit word or 32-bit long; the kind means nothing here, so `.s16` and `.s32` are accepted and are the same words) and `BITREV`.
+**9.9.1** The bit-and-field escape provides `CLZ`, `CTZ`, `CLO`, `CTO` (count leading and trailing zeros and ones), `POPCNT`, `BSWAP`, `BSWAP.u16`, `BSWAP.u32` (the last two swap the bytes of each 16-bit word or 32-bit long; the kind means nothing here, so `.s16` and `.s32` are accepted and are the same words) and `BITREV`.<a id="id10544"></a>
 
-**9.9.2** `EXTB` and `EXTZB` extract a bitfield at a position and width, sign- or zero-extended, and `INSB` inserts one; the position and the width are 6-bit fields (a width of 64 cannot be written), so these are six bytes.
+**9.9.2** `EXTB` and `EXTZB` extract a bitfield at a position and width, sign- or zero-extended, and `INSB` inserts one; the position and the width are 6-bit fields (a width of 64 cannot be written), so these are six bytes.<a id="id10545"></a>
 
-**9.9.3** `XNORPOP` computes the population count of the exclusive-nor of two registers.
+**9.9.3** `XNORPOP` computes the population count of the exclusive-nor of two registers.<a id="id10546"></a>
 
-**9.9.4** `CLMULL` and `CLMULH` are the low and high halves of a carry-less multiply; no polynomial is built into the architecture.
+**9.9.4** `CLMULL` and `CLMULH` are the low and high halves of a carry-less multiply; no polynomial is built into the architecture.<a id="id10547"></a>
 
-**9.9.5** `UTF8LEN`, `UTF8DEC` and `UTF8ENC` find the length of, decode and encode a UTF-8 sequence, and reject overlong forms, surrogates, out-of-range values and bad continuation bytes: `UTF8DEC` gives all ones in `Rd` for an invalid sequence (a value that is not a scalar value) and `UTF8ENC` gives all ones for a value that is not a Unicode scalar value, so no flag is needed to tell; the length consumed is `UTF8LEN` of the leading byte.
+**9.9.5** `UTF8LEN`, `UTF8DEC` and `UTF8ENC` find the length of, decode and encode a UTF-8 sequence, and reject overlong forms, surrogates, out-of-range values and bad continuation bytes: `UTF8DEC` gives all ones in `Rd` for an invalid sequence (a value that is not a scalar value) and `UTF8ENC` gives all ones for a value that is not a Unicode scalar value, so no flag is needed to tell; the length consumed is `UTF8LEN` of the leading byte.<a id="id10548"></a>
 
-**9.9.6** `BSEL` selects bit by bit between two registers under the control of a third: it is `Ch` and `Maj` of SHA-2 in one instruction each, and the constant-time swap of two registers in two.
+**9.9.6** `BSEL` selects bit by bit between two registers under the control of a third: it is `Ch` and `Maj` of SHA-2 in one instruction each, and the constant-time swap of two registers in two.<a id="id10549"></a>
 
-**9.9.7** A core that has the secure mode has instructions for the AES round (`AESES`, `AESESM`, `AESDS`, `AESDSM`), for its key schedule (`AESKS1`, `AESKS2`, `AESIM`) and for the SHA-256 and SHA-512 functions (`SHA256SIG0` and the others); each takes a time independent of its operands.
+**9.9.7** A core that has the secure mode has instructions for the AES round (`AESES`, `AESESM`, `AESDS`, `AESDSM`), for its key schedule (`AESKS1`, `AESKS2`, `AESIM`) and for the SHA-256 and SHA-512 functions (`SHA256SIG0` and the others); each takes a time independent of its operands.<a id="id10550"></a>
 
 *Commentary.* **Precedent.** The PDP-11 had `SWAB`; the VAX had bit-field instructions and a table-driven `CRC`; x86 added `POPCNT`, `LZCNT` and `PCLMULQDQ` late, and committed `CRC32` to one polynomial. **Trade-offs.** A bit unit is one shared structure: `POPCNT`, `XNORPOP` and a garbage collector's mark-bitmap scan all want the same 64-input adder tree, and `CLZ` and its relatives want a priority encoder over the same operand. **Improvements.** A carry-less multiply stands in for a `CRC` instruction: no polynomial is baked in, and the same instruction serves CRC, the Galois-counter-mode authentication used in TLS, and hashing. Every UTF-8 security hole of the past is three comparators, which an instruction cannot omit and software often does. **Benefits.** The bit unit and the UTF-8 decoder together cost less than 5% of the die. **Modern comparables.** RISC-V's bit-manipulation and carry-less-multiply extensions, AArch64's `CLZ`, `RBIT`, `REV` and `PMULL`, and x86's `PCLMULQDQ`. **Use.** `POPCNT` for bitsets and Hamming distance; `XNORPOP` for binary-weight neural networks and bitset intersection; `CLMUL` for CRC, GCM and fingerprinting; `UTF8*` for text validation in parsers and kernels. **Impact.** *Kernel:* `CTZ` and `CLZ` find the first set bit in a run-queue or free-page bitmap; `POPCNT` counts bits in bitmaps; `BSWAP` converts network byte order. *Compiler:* The compiler maps `__builtin_clz`, `__builtin_popcount` and `__builtin_bswap` directly, and a carry-less multiply is the primitive for CRC and hashing code. *Hardware:* One bit unit holds a shared 64-input adder tree and a priority encoder, and the UTF-8 comparators are about 300 lookup tables.
 
@@ -2623,7 +2623,7 @@ BSWAP.u32: Rd ← Rs with the bytes of each 32-bit long reversed
 
 The generalisation of the PDP-11 `SWAB` to 64 bits. The suffix says the width of the unit. The kind means nothing to a byte swap, so `.s16` and `.u16` are one word, as are `.s32` and `.u32`, and the disassembler prints the unsigned spelling; the destination is written in full.
 
-**Why it is here.** The PDP-11 `SWAB` swapped the bytes of a word; `BSWAP` generalises it to 64 bits, with word and long variants. `SWAB` is therefore subsumed, not lost (9.18).
+**Why it is here.** The PDP-11 `SWAB` swapped the bytes of a word; `BSWAP` generalises it to 64 bits, with word and long variants. `SWAB` is therefore subsumed, not lost ([9.18](#id10599)).
 
 <a id="w-bswap"></a>
 #### BSWAP
@@ -2899,7 +2899,7 @@ Six bytes. `Rd` is both source and destination.
 
 **Mnemonics:** `COLSET`, `COLSTRIP`
 
-**Alias** *(D)* `COLSET` and `COLSTRIP` are assembler aliases of the bit-field words. `COLSET Rc, Rd` assembles to `INSB Rc, $60, $4, Rd`: the low four bits of `Rc` replace bits 63 to 60 of `Rd`, the colour field of a pointer (6.8.1), and `Rd` is both the pointer and the result. `COLSET $c, Rd` takes a constant colour from 0 to 15, assembles to `MOV $c, R12` and then that `INSB`, and is refused for a constant outside that range; `R12` is the scratch register and may not be `Rd`. `COLSTRIP Rs, Rd` assembles to `EXTB Rs, $0, $60, Rd`: the low 60 bits of `Rs`, sign-extended, so the colour is replaced by copies of bit 59, which is what the canonical rule requires of those bits (6.8.5), and `COLSTRIP Rd` is `COLSTRIP Rd, Rd`. The disassembler and the compilers print the alias where it applies.
+**Alias** *(D)* `COLSET` and `COLSTRIP` are assembler aliases of the bit-field words. `COLSET Rc, Rd` assembles to `INSB Rc, $60, $4, Rd`: the low four bits of `Rc` replace bits 63 to 60 of `Rd`, the colour field of a pointer ([6.8.1](06-kernel.md#id10296)), and `Rd` is both the pointer and the result. `COLSET $c, Rd` takes a constant colour from 0 to 15, assembles to `MOV $c, R12` and then that `INSB`, and is refused for a constant outside that range; `R12` is the scratch register and may not be `Rd`. `COLSTRIP Rs, Rd` assembles to `EXTB Rs, $0, $60, Rd`: the low 60 bits of `Rs`, sign-extended, so the colour is replaced by copies of bit 59, which is what the canonical rule requires of those bits ([6.8.5](06-kernel.md#id10300)), and `COLSTRIP Rd` is `COLSTRIP Rd, Rd`. The disassembler and the compilers print the alias where it applies.
 
 **Syntax**
 
@@ -2921,11 +2921,11 @@ COLSTRIP: Rd ← sign-extension of Rs[59:0]    ; the colour is gone and the addr
 
 **Exceptions** None.
 
-A pointer is stripped before it is compared with `<` against a pointer of another colour, before it is masked, hashed or tested against a range, and by the system calls that take an address (6.8.12); it is not stripped before a load or a store, which need the colour in the pointer to pass the check.
+A pointer is stripped before it is compared with `<` against a pointer of another colour, before it is masked, hashed or tested against a range, and by the system calls that take an address ([6.8.12](06-kernel.md#id10307)); it is not stripped before a load or a store, which need the colour in the pointer to pass the check.
 
-**Why it is here.** The colour is four bits at the top of a pointer, and the bit-field instructions already insert and extract a field at a position of the programmer's choosing, so a new instruction would add nothing: the assembler names the two uses (`COLSET` and `COLSTRIP`) and the disassembler prints them, as `ROL` is named over `ROR` (9.8).
+**Why it is here.** The colour is four bits at the top of a pointer, and the bit-field instructions already insert and extract a field at a position of the programmer's choosing, so a new instruction would add nothing: the assembler names the two uses (`COLSET` and `COLSTRIP`) and the disassembler prints them, as `ROL` is named over `ROR` ([9.8](#id10537)).
 
-**Cf.** 6.8.
+**Cf.** [6.8](06-kernel.md#id10295).
 
 
 <a id="w-xnorpop"></a>
@@ -2957,7 +2957,7 @@ Rd ← popcount(NOT (Ra XOR Rb))
 
 **Exceptions** None.
 
-For binary-activation networks, Hamming distance and bitset intersection cardinality. It does **not** serve sub-1-bit language models (section 8.5).
+For binary-activation networks, Hamming distance and bitset intersection cardinality. It does **not** serve sub-1-bit language models (section [8.5](08-vectors.md#id10462)).
 
 **Why it is here.** It serves binary-activation networks, Hamming distance, bitset intersection counts and counting a collector's mark bitmap. It does not serve sub-1-bit language models: their activations (in the LittleBit work) are FP16 and the inner loop is a conditional add, not a popcount. The sub-1-bit kernel is bandwidth-bound and belongs to a bus-mastering accelerator, not an opcode (chapter 8).
 
@@ -3472,11 +3472,11 @@ SHA512SUM1 Rs, Rd
 Operation and exceptions as for the entry SHA512 above; 1 layout form, each a chart of its own (above).
 <!-- /entries:9.9 -->
 
-## 9.10 Branches and control flow
+## 9.10 Branches and control flow<a id="id10551"></a>
 
-*Cf. section 6.14 for `TRAP`, `RTI $mask` and `RTT $mask`, and section 6.3 for how a trap enters the kernel; section 9.16 for `CALLI` and `JMPI` in position-independent code.*
+*Cf. section [6.14](06-kernel.md#id10331) for `TRAP`, `RTI $mask` and `RTT $mask`, and section [6.3](06-kernel.md#id10262) for how a trap enters the kernel; section [9.16](#id10586) for `CALLI` and `JMPI` in position-independent code.*
 
-**9.10.1** The machine has no condition codes. On the PDP-11 almost every instruction left four one-bit **flags** behind (`N` the result was negative, `Z` zero, `V` signed overflow, `C` carry out), and a branch looked at the flags that the previous instruction had left, so a decision was two instructions joined by a hidden register:
+**9.10.1** The machine has no condition codes. On the PDP-11 almost every instruction left four one-bit **flags** behind (`N` the result was negative, `Z` zero, `V` signed overflow, `C` carry out), and a branch looked at the flags that the previous instruction had left, so a decision was two instructions joined by a hidden register:<a id="id10552"></a>
 
 ```
         cmp     r0, r1          / PDP-11: sets N, Z, V, C from r0 - r1
@@ -3489,17 +3489,17 @@ Here a decision is one instruction that compares two values, branches and writes
         cblt    r0, r1, L       ; branch if r0 < r1 (signed)
 ```
 
-The same holds for a test against a constant, `cbeq r3, $5, L`, and for an unsigned comparison, `cblo r0, sp, L`. A comparison that is wanted as a number, not as a branch, is `SETLT`, `SETLO` and their relatives (9.7.5), which write 0 or 1 into a register; floating point has its own compare-and-branch with the unordered case (9.10.8).
+The same holds for a test against a constant, `cbeq r3, $5, L`, and for an unsigned comparison, `cblo r0, sp, L`. A comparison that is wanted as a number, not as a branch, is `SETLT`, `SETLO` and their relatives ([9.7.5](#id10533)), which write 0 or 1 into a register; floating point has its own compare-and-branch with the unordered case ([9.10.8](#id10559)).
 
 I took the flags out because they were state that every arithmetic instruction might write and any later instruction might read. A core must keep that state in order, the status word must save it, a fast core must rename it, and every instruction needs a rule for which flags it writes (does a move set `Z`? does a shift set `V`?). Without them an instruction writes its result and nothing else. What it costs was measured on the output of the compiler, made to use no instruction that reads a flag, over 624 files (the C library, zlib, the kernel's cryptography, the math library and the tests of the compiler) and 36 programs, by the script `tools/measure-flags.sh`, which builds the compiler and tools from before the flags were removed beside the flag-free ones and compiles and runs the same corpus with both. 90% of the comparisons were already a compare-and-branch; the rest, a comparison against a constant wider than 16 bits or against memory, and a comparison kept as a value, cost 0.42% more code and executed 0.09% fewer instructions (65.86 million, against 65.80 million). The timing model does not charge for the comparison inside a compare-and-branch; hardware pays for it with a comparator in the branch unit (548 gates of logic), where the unit that kept the flags was 178 gates and four flip-flops. The case for removing the flags is the simpler specification and the shorter list of what an instruction may leave behind, not the area.
 
-**9.10.2** There is one unconditional branch, `BR`; `JMP label` is `BR label`. It is two bytes with a field of 6 to 9 bits, four with 16 bits or six with 32 bits, counting two-byte parcels from the first parcel of the branch: ±64 to ±512 bytes, ±64 KiB, ±4 GiB. Every conditional branch is a compare-and-branch (`CBCC` for integers, `FCBCC` for floating point), except `SOB` and the tag branches `BTAG` and `BNTAG`.
+**9.10.2** There is one unconditional branch, `BR`; `JMP label` is `BR label`. It is two bytes with a field of 6 to 9 bits, four with 16 bits or six with 32 bits, counting two-byte parcels from the first parcel of the branch: ±64 to ±512 bytes, ±64 KiB, ±4 GiB. Every conditional branch is a compare-and-branch (`CBCC` for integers, `FCBCC` for floating point), except `SOB` and the tag branches `BTAG` and `BNTAG`.<a id="id10553"></a>
 
-**9.10.3** The conditions of `CBCC` are `eq` and `ne`, the signed `lt`, `le`, `gt` and `ge`, and the unsigned `cs` (lower, also written `lo`), `cc` (higher or the same, also `hs`), `hi` (higher) and `los` (lower or the same). `cs` and `cc` are the PDP-11's names `BCS` and `BCC` (`BLO` and `BHIS`), which tested the carry flag; here no carry is kept and the words `lo` and `hs` say what is compared. In the generic name `CBCC` the letters `CC` stand for a condition, and `cbcc` is the one condition `cc`.
+**9.10.3** The conditions of `CBCC` are `eq` and `ne`, the signed `lt`, `le`, `gt` and `ge`, and the unsigned `cs` (lower, also written `lo`), `cc` (higher or the same, also `hs`), `hi` (higher) and `los` (lower or the same). `cs` and `cc` are the PDP-11's names `BCS` and `BCC` (`BLO` and `BHIS`), which tested the carry flag; here no carry is kept and the words `lo` and `hs` say what is compared. In the generic name `CBCC` the letters `CC` stand for a condition, and `cbcc` is the one condition `cc`.<a id="id10554"></a>
 
-**9.10.4** `SOB Rn, dst` subtracts one from `Rn` and branches if the result is nonzero, forward or backward. It is four bytes, with a 16-bit field of parcels (±64 KiB).
+**9.10.4** `SOB Rn, dst` subtracts one from `Rn` and branches if the result is nonzero, forward or backward. It is four bytes, with a 16-bit field of parcels (±64 KiB).<a id="id10555"></a>
 
-**9.10.5** `CBCC` compares a register with zero, with an immediate or with a second register, branches on the condition, and writes nothing. The left operand is the register first named: `cblt Ra, Rb, L` branches if `Ra < Rb`. The immediate is a signed number of at most 16 bits; a wider constant is loaded into a register first. The compare of `CBEQ` or `CBNE` with zero is two bytes (a reach of 32 bytes), or four bytes with a reach of 16 KB; a small immediate or two registers take four bytes (a reach from 256 bytes to 4 KB, by the widths of the immediate and of the register fields); six bytes hold a 12-bit immediate (a reach of 64 KB), a 16-bit immediate (4 KB) or two registers, any of the 32 (16 MB), and for these all ten conditions have the long forms alike, the unsigned ones exactly as the signed.
+**9.10.5** `CBCC` compares a register with zero, with an immediate or with a second register, branches on the condition, and writes nothing. The left operand is the register first named: `cblt Ra, Rb, L` branches if `Ra < Rb`. The immediate is a signed number of at most 16 bits; a wider constant is loaded into a register first. The compare of `CBEQ` or `CBNE` with zero is two bytes (a reach of 32 bytes), or four bytes with a reach of 16 KB; a small immediate or two registers take four bytes (a reach from 256 bytes to 4 KB, by the widths of the immediate and of the register fields); six bytes hold a 12-bit immediate (a reach of 64 KB), a 16-bit immediate (4 KB) or two registers, any of the 32 (16 MB), and for these all ten conditions have the long forms alike, the unsigned ones exactly as the signed.<a id="id10556"></a>
 
 A range check is one unsigned compare-and-branch, and a `switch` is a bounds check followed by the indexed jump:
 
@@ -3509,20 +3509,20 @@ A range check is one unsigned compare-and-branch, and a `switch` is a bounds che
         jmp     0(r2)(r1*8)     ; the indexed jump
 ```
 
-**9.10.6** `JMP` and `CALL` take any address mode; `RET` returns; `JMPI` and `CALLI` jump and call through a pointer in memory; `JTAG` dispatches on the tag in the low three bits of a register; `BTAG` and `BNTAG` branch on a tag.
+**9.10.6** `JMP` and `CALL` take any address mode; `RET` returns; `JMPI` and `CALLI` jump and call through a pointer in memory; `JTAG` dispatches on the tag in the low three bits of a register; `BTAG` and `BNTAG` branch on a tag.<a id="id10557"></a>
 
-**9.10.7** A call pushes the return address on the stack; there is no link register.
+**9.10.7** A call pushes the return address on the stack; there is no link register.<a id="id10558"></a>
 
-**9.10.8** `FCBCC` compares two binary64 values held in registers and branches: `fcblt Ra, Rb, L`. The conditions are `eq`, `ne`, `lt`, `le`, `uo` (taken if either operand is a NaN) and `or` (taken if neither is); `FCBGT` and `FCBGE` are the spellings of `FCBLT` and `FCBLE` with the registers exchanged, and with the suffix `.f32` (`fcblt.f32 Ra, Rb, L`) they compare binary32; the bare word and `.f64` compare binary64. The rules are IEEE's, as in C: with a NaN operand `eq`, `lt`, `le`, `gt` and `ge` are false and `ne` is true; a signaling NaN also sets the invalid flag of `FPSR`, a quiet one does not. There is no "not less than" branch: the negation of `lt` is not `ge` when an operand can be a NaN, so a branch is never inverted by changing its condition, and the unordered case has the words of its own. The instruction is four bytes for registers of the hot set and a target within 1 KB, and six bytes otherwise (a target within 4 MB); a farther target is refused. There is no immediate form.
+**9.10.8** `FCBCC` compares two binary64 values held in registers and branches: `fcblt Ra, Rb, L`. The conditions are `eq`, `ne`, `lt`, `le`, `uo` (taken if either operand is a NaN) and `or` (taken if neither is); `FCBGT` and `FCBGE` are the spellings of `FCBLT` and `FCBLE` with the registers exchanged, and with the suffix `.f32` (`fcblt.f32 Ra, Rb, L`) they compare binary32; the bare word and `.f64` compare binary64. The rules are IEEE's, as in C: with a NaN operand `eq`, `lt`, `le`, `gt` and `ge` are false and `ne` is true; a signaling NaN also sets the invalid flag of `FPSR`, a quiet one does not. There is no "not less than" branch: the negation of `lt` is not `ge` when an operand can be a NaN, so a branch is never inverted by changing its condition, and the unordered case has the words of its own. The instruction is four bytes for registers of the hot set and a target within 1 KB, and six bytes otherwise (a target within 4 MB); a farther target is refused. There is no immediate form.<a id="id10559"></a>
 
 ```
         fcblt   r1, r2, 1f      ; if (x < y) goto 1f;  false for a NaN
         fcbuo   r1, r2, nan     ; if either is a NaN
 ```
 
-**9.10.9** Four pairs of instructions are fused into one. `MOVCALL Rs, Rd, label` is `MOV Rs, Rd` followed by `CALL label`, in four bytes (a 16-bit field of parcels, ±64 KiB) or six (32 bits); `POPRET Rd` is `POP Rd` followed by `RET`, and `POPMRET $mask` is `POPM $mask` followed by `RET` (the 8-bit mask field, scaled by 256, names `R8` to `R15`), each in two bytes; `MOV2 Ra, Rb, Rc, Rd` is `MOV Ra, Rb` followed by `MOV Rc, Rd`, in two bytes, with all four registers in the 3-bit hot table. The assembler never fuses: choosing a fused instruction is the compiler's job. A fused instruction is restarted whole after a fault.
+**9.10.9** Four pairs of instructions are fused into one. `MOVCALL Rs, Rd, label` is `MOV Rs, Rd` followed by `CALL label`, in four bytes (a 16-bit field of parcels, ±64 KiB) or six (32 bits); `POPRET Rd` is `POP Rd` followed by `RET`, and `POPMRET $mask` is `POPM $mask` followed by `RET` (the 8-bit mask field, scaled by 256, names `R8` to `R15`), each in two bytes; `MOV2 Ra, Rb, Rc, Rd` is `MOV Ra, Rb` followed by `MOV Rc, Rd`, in two bytes, with all four registers in the 3-bit hot table. The assembler never fuses: choosing a fused instruction is the compiler's job. A fused instruction is restarted whole after a fault.<a id="id10560"></a>
 
-**9.10.10** A `CBCC` for which no form reaches (a target beyond 16 MB, or in another object file) is assembled as the opposite compare-and-branch over a `BR` to the target; neither writes anything, so the program is the same, longer by the `BR`:
+**9.10.10** A `CBCC` for which no form reaches (a target beyond 16 MB, or in another object file) is assembled as the opposite compare-and-branch over a `BR` to the target; neither writes anything, so the program is the same, longer by the `BR`:<a id="id10561"></a>
 
 ```
         cbne    r1, r2, 1f      ; written: cbeq r1, r2, far
@@ -3532,7 +3532,7 @@ A range check is one unsigned compare-and-branch, and a `switch` is a bounds che
 
 *Commentary.* **Precedent.** The PDP-11 branch set tested its four condition codes, and its long-branch problem (±256 bytes) made it awkward; here `BR` reaches ±4 GB with no long-branch opcode and no trampoline, because the displacement widens with the length. `SOB` was the PDP-11's, which could only branch backward. **Trade-offs.** A compare-and-branch leaves nothing for a second branch to read, so a three-way decision is two compare-and-branches; that, and the comparisons that are kept as values, is the half percent of code the measurement above gives. **Improvements.** The tag branches serve a Lisp or other tagged runtime in one instruction. **Benefits.** Branch relaxation in the assembler is choosing a length. **Modern comparables.** The specification of RISC-V says its conditional branches compare two registers "rather than use condition codes". **Use.** `JMPI` and `CALLI` are the shared-library call and the virtual call; `JTAG` is the dispatch of a dynamic-language interpreter. **Impact.** *Kernel:* `JMPI`, `CALLI` and `JTAG` are the shared-library call, the virtual call and the dispatch of an interpreter; `SOB` and `CBCC` are the loops of the kernel's inner routines. *Compiler:* Branch relaxation is choosing a length; there is no flag-liveness analysis to make, because no instruction writes a flag. *Hardware:* The next-PC mux takes the load-return path for the indirect forms; the compare-and-branch compare runs in the branch unit beside the ALU; displacements count parcels, so no shifter is needed.
 
-*Commentary on 9.10.5, 9.10.9 and 9.10.10.* **Precedent.** The PDP-11 branched on the flags of the previous instruction only. The `CBCC` forms, two, four and six bytes long, trade reach against length: a branch that is near and compares small things is short, and one that is far or compares wide things is longer. The compiler joins moves with calls and pops with returns, as the instruction set names the fused pairs. **Trade-offs.** The reach of the shortest `CBCC` forms was set from the corpus: the optimiser trained on the compiler's own output, priced a `CBCC` that no form reaches as the opposite branch over a `BR` that the assembler substitutes, and offered the three-parcel forms; the cost is that one-parcel `CBCC` reaches less than in the earlier prefix-coded iteration (1.8), and lz4 fetches 1.2% more bytes for it (appendix E). The four fused pairs save two bytes a pair: 39,674 bytes (4.16%) in the corpus when the compiler was first given them. **Improvements.** The fused call has a three-parcel form, so a call beyond ±64 KiB is still one instruction; and the assembler's opposite branch over a `BR` makes every program assemble, so a form that does not reach is a slower program and never an error. **Benefits.** Fusion is a decision of the compiler, so the instruction set stays free of microarchitectural pairing rules, and a core that does not fuse in hardware loses nothing. **Modern comparables.** The fused pairs are the ones the compiled corpus shows most often adjacent: a move before a call, a pop before a return. **Impact.** *Kernel:* `POPRET` and `POPMRET` are the epilogue of every function and `MOVCALL` the call of every wrapper; they are smaller kernel text with no source change. *Compiler:* it fuses after register allocation, and keep a mask of `R24` to `R31` out of `POPMRET` (the field names `R8` to `R15` only). *Hardware:* a fused instruction is decoded as two operations that retire together; a hardware implementation may execute them as one or two.
+*Commentary on [9.10.5](#id10556), [9.10.9](#id10560) and [9.10.10](#id10561).* **Precedent.** The PDP-11 branched on the flags of the previous instruction only. The `CBCC` forms, two, four and six bytes long, trade reach against length: a branch that is near and compares small things is short, and one that is far or compares wide things is longer. The compiler joins moves with calls and pops with returns, as the instruction set names the fused pairs. **Trade-offs.** The reach of the shortest `CBCC` forms was set from the corpus: the optimiser trained on the compiler's own output, priced a `CBCC` that no form reaches as the opposite branch over a `BR` that the assembler substitutes, and offered the three-parcel forms; the cost is that one-parcel `CBCC` reaches less than in the earlier prefix-coded iteration ([1.8](01-introduction.md#id10049)), and lz4 fetches 1.2% more bytes for it (appendix E). The four fused pairs save two bytes a pair: 39,674 bytes (4.16%) in the corpus when the compiler was first given them. **Improvements.** The fused call has a three-parcel form, so a call beyond ±64 KiB is still one instruction; and the assembler's opposite branch over a `BR` makes every program assemble, so a form that does not reach is a slower program and never an error. **Benefits.** Fusion is a decision of the compiler, so the instruction set stays free of microarchitectural pairing rules, and a core that does not fuse in hardware loses nothing. **Modern comparables.** The fused pairs are the ones the compiled corpus shows most often adjacent: a move before a call, a pop before a return. **Impact.** *Kernel:* `POPRET` and `POPMRET` are the epilogue of every function and `MOVCALL` the call of every wrapper; they are smaller kernel text with no source change. *Compiler:* it fuses after register allocation, and keep a mask of `R24` to `R31` out of `POPMRET` (the field names `R8` to `R15` only). *Hardware:* a fused instruction is decoded as two operations that retire together; a hardware implementation may execute them as one or two.
 
 <!-- entries:9.10 -->
 <a id="w-br"></a>
@@ -3570,7 +3570,7 @@ PC ← address of this instruction + 2 × disp
 
 The only branch that tests nothing: every conditional branch is a compare-and-branch, `SOB` or `BTAG`.
 
-**Cf.** 6.14 for `TRAP`, `RTI` and `RTT`.
+**Cf.** [6.14](06-kernel.md#id10331) for `TRAP`, `RTI` and `RTT`.
 
 
 <a id="w-sob"></a>
@@ -3638,7 +3638,7 @@ if (Ra compares by cc with (imm or Rb)) then PC ← address of this instruction 
 
 The family has several forms for each condition (the layouts of this entry): the second operand is a register or an immediate of some width, and the reach differs. A `cbCC` that no form reaches (a target beyond the six-byte forms, which reach 16 MB for two registers and 64 KB with an immediate, or a target in another object file) is assembled by `as64` as the opposite `cbCC` over a `br` to the target.
 
-**Why it is here.** A fused compare-and-branch, estimated with `ROR.s32` at 22 KB (1.3%) of the image. The wide-immediate form removes 11,735 instructions (3.4%) and 1,828 bytes, and the register-register compare-and-branch removes 4,631 instructions (1.4%) and 142 bytes. It needs a comparator in the branch unit (548 gates of logic) and a third read port, and it is the only integer conditional branch of the machine: leaving the flags out cost 0.42% more code and 0.09% fewer instructions executed (section 9.10.1). `CBCC` writes nothing.
+**Why it is here.** A fused compare-and-branch, estimated with `ROR.s32` at 22 KB (1.3%) of the image. The wide-immediate form removes 11,735 instructions (3.4%) and 1,828 bytes, and the register-register compare-and-branch removes 4,631 instructions (1.4%) and 142 bytes. It needs a comparator in the branch unit (548 gates of logic) and a third read port, and it is the only integer conditional branch of the machine: leaving the flags out cost 0.42% more code and 0.09% fewer instructions executed (section [9.10.1](#id10552)). `CBCC` writes nothing.
 
 <a id="w-cbne"></a>
 #### CBNE
@@ -4206,7 +4206,7 @@ SP ← SP - 8 ; M[SP] ← address of the next instruction
 PC ← t
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 The return address is on the data stack where every unwinder and debugger expects it. `RET` pops it.
 
@@ -4237,7 +4237,7 @@ JMPI : PC ← M[EA(rm)]
 CALLI: t ← M[EA(rm)] ; SP ← SP - 8 ; M[SP] ← address of the next instruction ; PC ← t
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires. For `CALLI` the order is specified: load the target, then push, then transfer; a fault on the load leaves nothing changed.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires. For `CALLI` the order is specified: load the target, then push, then transfer; a fault on the load leaves nothing changed.
 
 The one deferred reference the architecture admits, for control transfer only: the PLT stub (`JMPI got_slot(PC)`) and virtual-method dispatch (`CALLI vtbl_off(Robj)`). It needs a memory operand.
 
@@ -4323,7 +4323,7 @@ The chart is the leaf `JTAG3-1`, JTAG3, prefix `11010010011111`. `op1` is `x5-5d
 PC ← M[Rb + d + 8 × (Rx & 111₂)]
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 Legal only with the scaled-index mode (`0001`). Dispatches on the low three bits of a tagged pointer through a table of eight entries; the 3-bit tag cannot index out of range.
 
@@ -4367,7 +4367,7 @@ One of the four fused pairs: `MOV Rs, Rd` followed by `CALL target`, in one inst
 
 **Why it is here.** I decided the four fused pairs (`movcall`, `popmret`, `popret`, `mov2`) and left the fusing to the compiler: the assembler never fuses. The reason is the measurement of `docs/encoding-proposal.md` section 8 (static size of the training corpus, in the encoding): `MOV Rs, Rd` followed by `CALL` occurs 11,123 times, and fusing it alone shrinks the code by 2.39%, the largest of the four; all four together fuse 20,428 pairs and save 3.18% of the bytes and about 1.1% of the executed instructions. The call keeps its reach (four or six bytes). The cost, named in the encoding study: a new mnemonic, and one instruction that writes two registers (the destination and the stack pointer), which is two micro-operations for an out-of-order core. The record gives no earlier machine for this particular pair; the reasoning is the fourth priority of the definitive list, fewer instructions executed, where coalescing is good.
 
-**Cf.** 9.5 (the pc-relative operand and the relaxation), 6.4 (restart after a fault).
+**Cf.** [9.5](#id10509) (the pc-relative operand and the relaxation), [6.4](06-kernel.md#id10276) (restart after a fault).
 
 
 <a id="w-popret"></a>
@@ -4398,7 +4398,7 @@ Rd ← M[SP] ; SP ← SP + 8
 PC ← M[SP] ; SP ← SP + 8
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 `POP Rd` followed by `RET`, fused. The register is the one the function restores last, usually a callee-saved register or the frame pointer. One parcel of 16 bits, with the register in a 5-bit field.
 
@@ -4434,30 +4434,30 @@ for each bit i set in mask, highest register first:
 PC ← M[SP] ; SP ← SP + 8
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires. A fault after some registers have been popped leaves them popped: the instruction restarts whole and pops them again, which is idempotent because the stack pointer is restored with the rest of the state at the start of the instruction.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires. A fault after some registers have been popped leaves them popped: the instruction restarts whole and pops them again, which is idempotent because the stack pointer is restored with the rest of the state at the start of the instruction.
 
 `POPM $mask` followed by `RET`, fused: the epilogue of every function that saved registers with `PUSHM`. The mask is an 8-bit field scaled by 256, so the instruction names `R8` to `R15`; any other set of registers is `POPM` and `RET`. One parcel.
 
 **Why it is here.** See `POPRET`: the two are measured together (4,862 pairs, 1.00% of the bytes). The mask is an 8-bit field scaled by 256 because one parcel has no room for a wider one; the epilogue that restores `R8` to `R15` is the common case the corpus shows, and any other set stays `POPM` and `RET`.
 <!-- /entries:9.10 -->
 
-## 9.11 The stack and block operations
+## 9.11 The stack and block operations<a id="id10562"></a>
 
-*Cf. section 6.4 for restarting a block operation after a fault (progress is held in registers) and section 6.6 for the page faults it can take; section 7.5.8 for how block operations order their accesses.*
+*Cf. section [6.4](06-kernel.md#id10276) for restarting a block operation after a fault (progress is held in registers) and section [6.6](06-kernel.md#id10283) for the page faults it can take; section [7.5.8](07-smp.md#id10404) for how block operations order their accesses.*
 
-**9.11.1** `PUSH` and `POP` move one register; `PUSHM` and `POPM` move a set named by a mask (a mask of 8 bits is two bytes). A mask containing `R14` is reserved.
+**9.11.1** `PUSH` and `POP` move one register; `PUSHM` and `POPM` move a set named by a mask (a mask of 8 bits is two bytes). A mask containing `R14` is reserved.<a id="id10563"></a>
 
-**9.11.2** `PUSHX` and `POPX` save and restore the exception state `EPSW` and `EPC` in one instruction each; both words are checked before either is accessed, so an abort leaves nothing changed.
+**9.11.2** `PUSHX` and `POPX` save and restore the exception state `EPSW` and `EPC` in one instruction each; both words are checked before either is accessed, so an abort leaves nothing changed.<a id="id10564"></a>
 
-**9.11.3** The block operations `MCPY`, `MMOV` (overlap-safe), `MSET`, `MCMP`, `MSCN` and `MSCNN` take a destination pointer, a source pointer or value and a count in registers; `MVAL` validates a buffer as UTF-8.
+**9.11.3** The block operations `MCPY`, `MMOV` (overlap-safe), `MSET`, `MCMP`, `MSCN` and `MSCNN` take a destination pointer, a source pointer or value and a count in registers; `MVAL` validates a buffer as UTF-8.<a id="id10565"></a>
 
-**9.11.4** `LDCOL` reads the colour of a granule into a register and `MCOL` sets the colours of a block of granules, the second a block operation of the same kind, taking a pointer, a colour and a count of bytes in registers; the privileged `MCOLRD` and `MCOLWR` copy the colours of a block of granules to and from a packed buffer (6.8.6, 6.8.11). `COLSET` and `COLSTRIP` put a colour into a pointer and take it out; they are the bit-field words `INSB` and `EXTB` with their fields fixed.
+**9.11.4** `LDCOL` reads the colour of a granule into a register and `MCOL` sets the colours of a block of granules, the second a block operation of the same kind, taking a pointer, a colour and a count of bytes in registers; the privileged `MCOLRD` and `MCOLWR` copy the colours of a block of granules to and from a packed buffer ([6.8.6](06-kernel.md#id10301), [6.8.11](06-kernel.md#id10306)). `COLSET` and `COLSTRIP` put a colour into a pointer and take it out; they are the bit-field words `INSB` and `EXTB` with their fields fixed.<a id="id10566"></a>
 
-**9.11.5** `MCMP`, `MSCN` and `MSCNN` report their result in registers, not in flags. `MCMP` leaves `Rn` zero when the blocks are equal; when it stops at a difference, `Rn` is not zero and `Rd` and `Rs` point at the first bytes that differ (the order of those two bytes is two byte loads and a compare-and-branch). `MSCN` and `MSCNN`, which scan for a byte, leave `Rn` zero when no byte was found, and otherwise `Rn` is not zero and `Rd` points at the byte found.
+**9.11.5** `MCMP`, `MSCN` and `MSCNN` report their result in registers, not in flags. `MCMP` leaves `Rn` zero when the blocks are equal; when it stops at a difference, `Rn` is not zero and `Rd` and `Rs` point at the first bytes that differ (the order of those two bytes is two byte loads and a compare-and-branch). `MSCN` and `MSCNN`, which scan for a byte, leave `Rn` zero when no byte was found, and otherwise `Rn` is not zero and `Rd` points at the byte found.<a id="id10567"></a>
 
-**9.11.6** A block operation keeps its progress in its registers: when it completes, the count is zero and the pointers are one past the end; when it stops early or is interrupted, they point where it stopped, and it restarts by running again.
+**9.11.6** A block operation keeps its progress in its registers: when it completes, the count is zero and the pointers are one past the end; when it stops early or is interrupted, they point where it stopped, and it restarts by running again.<a id="id10568"></a>
 
-**9.11.7** An implementation may move more than a byte per step, provided the registers are consistent with byte-at-a-time progress wherever an exception can be taken.
+**9.11.7** An implementation may move more than a byte per step, provided the registers are consistent with byte-at-a-time progress wherever an exception can be taken.<a id="id10569"></a>
 
 *Commentary.* **Precedent.** The VAX's `MOVC5` is the canonical argument against such instructions: its operands could be memory, its architectural definition needed the original values to survive, and so it required hidden state and a first-part-done bit in the status word to resume. The PDP-10 had a block transfer, and x86's `REP MOVS` keeps its progress in registers as the pdp64's do. **Trade-offs.** This is the one admitted exception to the one-memory-operand rule, accepted because its mechanism, hidden state, is absent: the state is the registers, which are already architectural. **Improvements.** ARM reached the same design in 2022 with `FEAT_MOPS`, whose specification says the registers are updated so that progress is not lost. **Benefits.** The block-move sequencer is three counters and a byte-lane selector, about 1,500 transistors. **Modern comparables.** x86 `REP MOVSB` and `REP STOSB` with fast-string microcode; AArch64 `CPYP`/`CPYM`/`CPYE` and `SETP`/`SETM`/`SETE`; s390 `MVC`. **Use.** `memcpy`, `memmove`, `memset`, `memcmp` and `memchr` in the C library; `MVAL` in parsers and kernels. **Impact.** *Kernel:* `PUSHM`, `POPM`, `PUSHX` and `POPX` shorten entry, exit and the context switch, and the block operations are `copyin`, `copyout`, page clearing and `memcpy`. *Compiler:* A prologue and an epilogue are one instruction each, and `memcpy` and `memset` lower to the block operations. *Hardware:* The block-move sequencer is three counters and a byte-lane selector, about 1,500 transistors, with no hidden state.
 
@@ -4494,13 +4494,13 @@ for n = 0 to 15, if mask bit n:
     SP ← SP - 8 ; M[SP] ← Rn
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires. A mask that includes `R14` (`SP`) is reserved.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires. A mask that includes `R14` (`SP`) is reserved.
 
 The registers are pushed in ascending order, so `POPM` with the same mask restores them. The mask is the low 32 bits of the number; the one-parcel form takes an 8-bit mask scaled by 256, which names `R8` to `R15`.
 
 **Why it is here.** The VAX procedure entry mask was the useful half of `CALLS`; `PUSHM` and `POPM` keep that half without the frame (hardware call frames ran slower than the sequence on later VAXes). The one-parcel forms take an 8-bit mask for `R8` to `R15`, because all 2,392 push sites and 2,392 pop sites in the measured corpus use a mask within `R8` to `R15`.
 
-**Cf.** 6.4 for the restart rule.
+**Cf.** [6.4](06-kernel.md#id10276) for the restart rule.
 
 
 <a id="w-popm"></a>
@@ -4535,7 +4535,7 @@ for n = 15 down to 0, if mask bit n:
     Rn ← M[SP] ; SP ← SP + 8
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 The mirror of `PUSHM`.
 
@@ -4589,7 +4589,7 @@ The chart is the leaf `SOF-B28-1`, SOF.B28, prefix `110100000110`. `op1` is `b5d
 v ← rm ; SP ← SP - 8 ; M[SP] ← v
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 
 <a id="w-pop"></a>
@@ -4637,7 +4637,7 @@ The chart is the leaf `SOF-B28-2`, SOF.B28, prefix `1101000101101`. `op1` is `b5
 v ← M[SP] ; SP ← SP + 8 ; rm ← v
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 
 ### MCPY: Copy a block of bytes
@@ -4667,13 +4667,13 @@ MCPY:                            ; ascending; overlap is undefined
 MMOV: as MCPY, but the direction is chosen from the pointers so that an overlapping copy is correct
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires. The three registers are updated as work completes, so a fault leaves a consistent state and the instruction restarts from its registers.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires. The three registers are updated as work completes, so a fault leaves a consistent state and the instruction restarts from its registers.
 
 The one granted exception to the one-memory-operand rule. All three registers are architectural state: on completion `Rn` is 0 and `Rd` and `Rs` point one past the end. An implementation may move more than a byte per step, so long as the register state at every point where an exception can be taken is consistent with a byte-at-a-time copy. The accesses made inside one block operation are unordered with respect to each other.
 
 **Why it is here.** The block operations are the one granted exception to the one-memory-operand rule (an exception to a principle is allowed where there is a clear benefit), made safe by keeping the progress in architectural registers: the VAX `MOVC5` kept it in hidden microstate, which is why it is rejected, and ARM reached the same design in 2022 with `FEAT_MOPS`. The names `MCPY`, `MMOV` and `MSET` follow the memory operations of IBM System z; `MCMP` and `MSCN` complete the set. `MCPY` replaces the PDP-11 `MOV (R1)+,(R2)+` loop, and the `rep movsb` of x86, with one restartable instruction.
 
-**Cf.** 6.4 (restart, progress faults); 7.5 (ordering of the accesses).
+**Cf.** [6.4](06-kernel.md#id10276) (restart, progress faults); [7.5](07-smp.md#id10395) (ordering of the accesses).
 
 <a id="w-mcpy"></a>
 #### MCPY
@@ -4725,13 +4725,13 @@ The chart is the leaf `R3-1`, R3, prefix `1100101000`. `op1` is `reg5`: register
 while Rn ≠ 0:  M8[Rd] ← Rv[7:0] ; Rd ← Rd + 1 ; Rn ← Rn - 1
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 `MSET` with `Rv = 0` is the range-zeroing instruction: `bzero` and the clear of `calloc` are one instruction.
 
 **Why it is here.** With a zero value it is the range-zeroing instruction, so `bzero` and the clearing of `calloc` need no separate opcode.
 
-**Cf.** 6.4.
+**Cf.** [6.4](06-kernel.md#id10276).
 
 
 <a id="w-ldcol"></a>
@@ -4768,7 +4768,7 @@ The result is a number from 0 to 15 in the low four bits, the rest of `Rd` zero.
 
 **Why it is here.** I asked for the colour of a granule to be readable by a program because `free` has to know the colour of the block it is given: it compares that colour with the pointer's, and a difference is a double free or a pointer that was never a block. It compares nothing itself, so an allocator can look at the colour of any block, a neighbour's for instance, when it chooses a colour for a new one. The record names no earlier machine for this word; the reason is the allocator's.
 
-**Cf.** 6.8 (the colours), 6.8.6.
+**Cf.** [6.8](06-kernel.md#id10295) (the colours), [6.8.6](06-kernel.md#id10301).
 
 
 <a id="w-mcol"></a>
@@ -4801,11 +4801,11 @@ Rd and Rn must be multiples of 16, or the misaligned-access vector is taken befo
 
 **Exceptions** Page fault or protection fault as a store to the granule (the page must be writable); the misaligned-access vector if `Rd` or `Rn` is not a multiple of 16. Through a page that is not coloured only colour 0 may be written (it clears the colours of the granules); any other colour takes the colour fault of a store. The pointer's own colour is not compared, so that the allocator can recolour freed memory. The three registers are updated as work completes, so a fault leaves a consistent state and the instruction restarts from its registers.
 
-The operands are in the order of `MSET`: the pointer, the value (here the colour, the low four bits of `Rc`) and the count of bytes. `MCOL` writes colours and leaves the data alone. On completion `Rn` is 0 and `Rd` is one past the end. A block whose count is the size of a page clears or sets the colours of a whole page with one instruction. Writing the colours of a line takes the line for writing, as a store does (7.6.3).
+The operands are in the order of `MSET`: the pointer, the value (here the colour, the low four bits of `Rc`) and the count of bytes. `MCOL` writes colours and leaves the data alone. On completion `Rn` is 0 and `Rd` is one past the end. A block whose count is the size of a page clears or sets the colours of a whole page with one instruction. Writing the colours of a line takes the line for writing, as a store does ([7.6.3](07-smp.md#id10409)).
 
 **Why it is here.** I made the write of colours a block operation, in the family of `MSET`, because an allocator sets the colours of a whole block on every allocation and every free, and a block of a page or more would otherwise be a loop of one instruction a granule. It keeps its progress in its registers like the others. The record names no earlier machine for this word.
 
-**Cf.** 6.8, 6.8.6, 6.4.
+**Cf.** [6.8](06-kernel.md#id10295), [6.8.6](06-kernel.md#id10301), [6.4](06-kernel.md#id10276).
 
 
 <a id="w-mcmp"></a>
@@ -4839,11 +4839,11 @@ while Rn ≠ 0:
 if equal:  Rn = 0
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 **Why it is here.** Seven of the VAX's ten character-string instructions are present (`MOVC3`, `CMPC3`, `LOCC` and `SKPC` among them); the rejected ones are `EDITPC` and packed decimal. `MCMP` is the `CMPC3` equivalent.
 
-**Cf.** 6.4.
+**Cf.** [6.4](06-kernel.md#id10276).
 
 
 ### MSCN: Scan a block for a byte, or for a byte not equal to it
@@ -4875,13 +4875,13 @@ while Rn ≠ 0:
 not found: Rn = 0
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 The report is in the registers: `Rn` is 0 when no byte was found and not 0 when one was, with `Rd` at it. `MSCN` is `memchr`; with an explicit count it gives `strnlen`, and composing it with `MCPY` gives a bounded `strcpy` in two instructions. There are no NUL-terminated string instructions.
 
-**Why it is here.** `MSCN` is `LOCC` and `memchr`; `MSCNN` fills the `SKPC` gap (the first byte that is *not* equal). Both cost almost no hardware. With an explicit count `MSCN` gives `strnlen`, and with `MCPY` a bounded `strcpy` in two instructions. NUL-terminated string instructions (the System/z `MVST`, `SRST`, `CLST`) are rejected, because they encode an unbounded read, the largest single source of memory-safety failures in C (9.17).
+**Why it is here.** `MSCN` is `LOCC` and `memchr`; `MSCNN` fills the `SKPC` gap (the first byte that is *not* equal). Both cost almost no hardware. With an explicit count `MSCN` gives `strnlen`, and with `MCPY` a bounded `strcpy` in two instructions. NUL-terminated string instructions (the System/z `MVST`, `SRST`, `CLST`) are rejected, because they encode an unbounded read, the largest single source of memory-safety failures in C ([9.17](#id10593)).
 
-**Cf.** 6.4.
+**Cf.** [6.4](06-kernel.md#id10276).
 
 <a id="w-mscn"></a>
 #### MSCN
@@ -4933,30 +4933,30 @@ The chart is the leaf `R2-1`, R2, prefix `110100000100`. `op1` is `reg5`: regist
 scan Rn bytes at Rd; stop at the first byte that cannot be part of a valid UTF-8 sequence (the rules of UTF8DEC)
 ```
 
-**Result** On completion `Rn` is 0 and the buffer is valid; otherwise `Rd` points at the offending sequence and `Rn` counts the bytes remaining (details in the instruction-set text, section 4.7.1).
+**Result** On completion `Rn` is 0 and the buffer is valid; otherwise `Rd` points at the offending sequence and `Rn` counts the bytes remaining (details in the instruction-set text, section [4.7.1](04-boot.md#id10190)).
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 The `UTF8DEC` comparators wired to the block sequencer.
 
 **Why it is here.** The UTF-8 validity comparators already built for `UTF8DEC`, wired to the streaming sequencer already built for `MCPY`, so it costs almost no hardware. The alternative, a SWAR loop (SIMD within a register), runs at about two to three cycles a byte and is respectable, which is why the justification is cost and not throughput.
 
-**Cf.** 6.4.
+**Cf.** [6.4](06-kernel.md#id10276).
 <!-- /entries:9.11 -->
 
-## 9.12 Floating point
+## 9.12 Floating point<a id="id10570"></a>
 
-**9.12.1** Floating point uses the general registers: a `binary64` value fills one register, and the instruction, not the register, decides how its bits are read.
+**9.12.1** Floating point uses the general registers: a `binary64` value fills one register, and the instruction, not the register, decides how its bits are read.<a id="id10571"></a>
 
-**9.12.2** `FADD`, `FSUB` and `FMUL` are two-byte instructions; `FDIV`, `FSQRT`, the fused multiply-add family, `FABS`, `FMIN`, `FMAX`, `FCLASS`, the roundings and the `binary32` forms are in the floating-point escape; `binary16` has six conversions and no arithmetic.
+**9.12.2** `FADD`, `FSUB` and `FMUL` are two-byte instructions; `FDIV`, `FSQRT`, the fused multiply-add family, `FABS`, `FMIN`, `FMAX`, `FCLASS`, the roundings and the `binary32` forms are in the floating-point escape; `binary16` has six conversions and no arithmetic.<a id="id10572"></a>
 
-**9.12.3** The five IEEE flags (invalid, divide by zero, overflow, underflow, inexact) accumulate in `FPSR`; no floating-point operation traps; `FSFLAGS` reads and clears them. They are sticky exception records, not condition codes: no branch reads them, and a comparison is the compare-and-branch `FCBCC` (9.10.8).
+**9.12.3** The five IEEE flags (invalid, divide by zero, overflow, underflow, inexact) accumulate in `FPSR`; no floating-point operation traps; `FSFLAGS` reads and clears them. They are sticky exception records, not condition codes: no branch reads them, and a comparison is the compare-and-branch `FCBCC` ([9.10.8](#id10559)).<a id="id10573"></a>
 
-**9.12.4** Every NaN that an operation creates is the canonical quiet NaN.
+**9.12.4** Every NaN that an operation creates is the canonical quiet NaN.<a id="id10574"></a>
 
-**9.12.5** There are no rounding-mode or precision mode bits: the precision is in the opcode, and so is the rounding mode wherever it is not nearest-even.
+**9.12.5** There are no rounding-mode or precision mode bits: the precision is in the opcode, and so is the rounding mode wherever it is not nearest-even.<a id="id10575"></a>
 
-**9.12.6** There are no transcendental instructions.
+**9.12.6** There are no transcendental instructions.<a id="id10576"></a>
 
 *Commentary.* **Precedent.** The PDP-11's FP11 had `AC0` to `AC5` and mode bits for single and double precision; the VAX had F, D, G and H formats. **Trade-offs.** An integer operation applied to a register holding a `binary64` destroys it, with no trap and no tag; that is intended and the ABI states it. A separate register file would cost a second set of read ports and a floating-point context; on a small implementation the register file is among the largest blocks. **Improvements.** The fused multiply-add is the largest single addition to the datapath (about 9,000 transistors) and the least negotiable; the IEEE exception flags are recorded without traps, which is what C99 `<fenv.h>` needs. **Benefits.** No transfer instructions between files and a single calling convention. **Modern comparables.** RISC-V Zfinx and Zdinx use the integer register file for the same reason; AArch64 and x86 have separate vector and floating-point files. **Use.** `FCLASS` begins every library maths function; `FMA` is the building block of accurate polynomial evaluation. **Impact.** *Kernel:* There is no separate floating-point state to save at a context switch beyond the registers already saved, and the sticky flags are one register, `FPSR`, which a context switch saves with the rest. *Compiler:* One calling convention for integers and floats, fused multiply-add contraction, and no rounding-mode state for the compiler to track. *Hardware:* No second register file (one of the largest blocks of a small floating-point unit); the floating-point unit with fused multiply-add is about 34,000 transistors.
 
@@ -4991,7 +4991,7 @@ Rd ← Rd × rm   (FMUL)       ; IEEE 754 binary64, round to nearest even
 
 **Exception flags** The IEEE exception flags raised are ORed into `FPSR`; no instruction traps.
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires. Floating-point exceptions never trap.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires. Floating-point exceptions never trap.
 
 Floating-point values live in the general registers; there is no separate register file and no mode bit. A NaN result is the canonical quiet NaN `0x7FF8000000000000`.
 
@@ -5707,7 +5707,7 @@ A conversion has two formats, and one suffix on the mnemonic cannot name both, s
 
 The common conversion, an integer to a float of the same width, has a short form with one suffix on the mnemonic, which is what the compilers write and the disassembler prints: `FCVT.s64 Rs, Rd` is `FCVT Rs.s64, Rd.f64`, `FCVT.u64 Rs, Rd` is `FCVT Rs.u64, Rd.f64` and `FCVT.s32 Rs, Rd` is `FCVT Rs.s32, Rd.f32`; every other conversion is written with the marks. A mark is accepted on the operands of `FCVT` and of no other instruction, for the width of every other one is a suffix of its mnemonic; both operands carry one, and the short form carries none, so there is one way to write each conversion. A bare `FCVT Rs, Rd`, a mark on one operand only, a pair of equal formats, two integers (that is a `MOV`) and a pair that has no instruction are refused, with the list of those that exist. There is no instruction between a 32-bit integer and a binary64, and none for an unsigned 32-bit integer: a 32-bit integer is held sign-extended in its 64-bit register, so `FCVT Rs.s64, Rd.f64` converts it, and an unsigned 32-bit value is zero-extended first with `MOV.u32 Rs, Rs`. Integer results are 64-bit or 32-bit sign-extended (`.s32`). Unsigned conversion of a negative value is invalid and gives 0. `binary16` is a storage format: a half lives in the low 16 bits of a register, sign-extended to 64, is loaded and stored with `MOV.s16`, and has these conversions and no arithmetic. Every half is exact in `binary32`, so an operation on halves is made by widening, operating in `binary32` and narrowing once; for add, subtract, multiply, divide and square root that gives the correctly rounded half, because a `binary32` has at least 2 × 11 + 2 bits of significand. A fused multiply-add of halves is not a case of this: widen to `binary64` and the sum may be rounded before it is narrowed. A NaN narrowed to a half is the canonical `0x7E00`; tininess is judged after rounding.
 
-**Why it is here.** `FCVT.f64.u64` and `FCVT.u64.f64` convert unsigned 64-bit integers to and from `binary64`. C needs both, and without them each takes a branch and several instructions. Half precision began as a GPU format (NVIDIA's `half`, 2002), spread to machine learning and image formats, and is in CPUs (x86 `F16C` and AVX-512 FP16, ARMv8.2, RISC-V `Zfh` and `Zfhmin`); this account is from memory and not checked against a manual. The architecture has the conversions only, as RISC-V's `Zfhmin` and x86's `F16C` have: a half is a storage format, normally loaded and stored with a move with the mark `.16`, converted, computed in single or double, and converted back, and a core without half-width adders, multipliers and dividers has fewer units to build and to verify. The full arithmetic (add, subtract, multiply, divide, square root, compare, classify and four fused multiply-adds, eleven words) was removed on 2026-11-25: the double rounding through `binary32` is exact for the five basic operations, so the two instructions it costs give the same results. 16-bit *integer* arithmetic is not provided: the ALU has one width (9.2.9).
+**Why it is here.** `FCVT.f64.u64` and `FCVT.u64.f64` convert unsigned 64-bit integers to and from `binary64`. C needs both, and without them each takes a branch and several instructions. Half precision began as a GPU format (NVIDIA's `half`, 2002), spread to machine learning and image formats, and is in CPUs (x86 `F16C` and AVX-512 FP16, ARMv8.2, RISC-V `Zfh` and `Zfhmin`); this account is from memory and not checked against a manual. The architecture has the conversions only, as RISC-V's `Zfhmin` and x86's `F16C` have: a half is a storage format, normally loaded and stored with a move with the mark `.16`, converted, computed in single or double, and converted back, and a core without half-width adders, multipliers and dividers has fewer units to build and to verify. The full arithmetic (add, subtract, multiply, divide, square root, compare, classify and four fused multiply-adds, eleven words) was removed on 2026-11-25: the double rounding through `binary32` is exact for the five basic operations, so the two instructions it costs give the same results. 16-bit *integer* arithmetic is not provided: the ALU has one width ([9.2.9](#id10486)).
 
 <a id="w-fcvtdq"></a>
 #### FCVT Rs.f64, Rd.s64
@@ -5900,15 +5900,15 @@ Rd ← old
 **Why it is here.** IEEE 754 requires five status flags, and C99 `<fenv.h>` needs software access to them. The architecture has a sticky five-bit `FPSR`, laid out as RISC-V's `fflags`, written by every operation that can raise a flag and never trapping, and one swap instruction to read and write it. It is a record of what happened, not a mode, so the rule against mode bits is untouched.
 <!-- /entries:9.12 -->
 
-## 9.13 Atomics and ordering
+## 9.13 Atomics and ordering<a id="id10577"></a>
 
-*Cf. chapter 7, section 7.4 (atomic operations), section 7.3 (the multiprocessor instructions at a glance) and section 7.5 (the memory model).*
+*Cf. chapter 7, section [7.4](07-smp.md#id10386) (atomic operations), section [7.3](07-smp.md#id10382) (the multiprocessor instructions at a glance) and section [7.5](07-smp.md#id10395) (the memory model).*
 
-**9.13.1** The atomic group `ATOM` holds `CAS`, `SWAP`, `AADD`, `AAND`, `ABIS`, `AXOR`, `AMAX`, `AMIN`, `AMAX.u64` and `AMIN.u64`, and `LL` and `SC`, in two sizes: the bare name is the 8-byte word and the name with an `L` after the operation the 4-byte word, 24 words in all, all four bytes long; `FENCE`, `WFE`, `SEV`, `ISYNC` and `HINT` are in `SYS`. Their semantics, ordering rules and the reservation monitor are in chapter 7.
+**9.13.1** The atomic group `ATOM` holds `CAS`, `SWAP`, `AADD`, `AAND`, `ABIS`, `AXOR`, `AMAX`, `AMIN`, `AMAX.u64` and `AMIN.u64`, and `LL` and `SC`, in two sizes: the bare name is the 8-byte word and the name with an `L` after the operation the 4-byte word, 24 words in all, all four bytes long; `FENCE`, `WFE`, `SEV`, `ISYNC` and `HINT` are in `SYS`. Their semantics, ordering rules and the reservation monitor are in chapter 7.<a id="id10578"></a>
 
-**9.13.2** The fetch-and-operate words are the names of the machine's own instructions with an `A` for atomic in front: `AADD`, `AAND`, `ABIS`, `AXOR`, `AMAX`, `AMIN`, `AMAX.u64` and `AMIN.u64` do to memory what `ADD`, `AND`, `BIS` (the inclusive or), `XOR`, `MAX`, `MIN`, `MAX.u64` and `MIN.u64` do to a register, and return the old value; `CAS`, `SWAP`, `LL` and `SC` keep their plain names. Like every instruction with a destination they write it last: `AADD Rs, (Ra), Rd`.
+**9.13.2** The fetch-and-operate words are the names of the machine's own instructions with an `A` for atomic in front: `AADD`, `AAND`, `ABIS`, `AXOR`, `AMAX`, `AMIN`, `AMAX.u64` and `AMIN.u64` do to memory what `ADD`, `AND`, `BIS` (the inclusive or), `XOR`, `MAX`, `MIN`, `MAX.u64` and `MIN.u64` do to a register, and return the old value; `CAS`, `SWAP`, `LL` and `SC` keep their plain names. Like every instruction with a destination they write it last: `AADD Rs, (Ra), Rd`.<a id="id10579"></a>
 
-**9.13.3** `CAS` operates on 4 bytes (`CAS.s32`) or 8 bytes (`CAS`, which is `CAS.s64`), and the old value of a 4-byte atomic comes back sign-extended, so `CAS.u32` is refused (9.5.3), and every atomic has the register fields of 7.4.6 and the address `(Ra)` with no offset, `CAS Rs, (Ra), Rd` with the expected and the old value in `Rd` (`LL` has two operands, `LL (Ra), Rd`); an aligned 8-byte compare-and-swap may cover two adjacent 4-byte fields, because the usual lock-and-count fast path of an operating system is exactly that (an 8-byte whole over two 4-byte members).
+**9.13.3** `CAS` operates on 4 bytes (`CAS.s32`) or 8 bytes (`CAS`, which is `CAS.s64`), and the old value of a 4-byte atomic comes back sign-extended, so `CAS.u32` is refused ([9.5.3](#id10512)), and every atomic has the register fields of [7.4.6](07-smp.md#id10392) and the address `(Ra)` with no offset, `CAS Rs, (Ra), Rd` with the expected and the old value in `Rd` (`LL` has two operands, `LL (Ra), Rd`); an aligned 8-byte compare-and-swap may cover two adjacent 4-byte fields, because the usual lock-and-count fast path of an operating system is exactly that (an 8-byte whole over two 4-byte members).<a id="id10580"></a>
 
 *Commentary.* The official entry of each instruction is below, in this section; chapter 7 gives the reasons, the memory model and the use. **Impact.** *Kernel:* the entries below are all a kernel needs to write its locks; chapter 7 explains how they compose. *Compiler:* a lock acquire is one instruction. *Hardware:* a reservation monitor beside the data cache.
 
@@ -5944,9 +5944,9 @@ Rd ← old              ; the program compares Rd with the value it expected to 
 
 The sub-opcodes and the semantics of this group are specified.
 
-**Why it is here.** The barrier-fused variants are taken from LoongArch's pragmatism: a lock acquire is one instruction rather than an atomic followed by a `FENCE`, and that pair is in every critical section of the system. With the other multiprocessor operations the atomics make the seventeen-operation SMP umbrella (7.3). They are defined on a reservation monitor and not on a bus lock (2.5).
+**Why it is here.** The barrier-fused variants are taken from LoongArch's pragmatism: a lock acquire is one instruction rather than an atomic followed by a `FENCE`, and that pair is in every critical section of the system. With the other multiprocessor operations the atomics make the seventeen-operation SMP umbrella ([7.3](07-smp.md#id10382)). They are defined on a reservation monitor and not on a bus lock ([2.5](02-bus.md#id10076)).
 
-**Cf.** 7.4 (atomic operations: the reservation monitor), 7.3 (the multiprocessor instructions at a glance), 7.5 (the memory model).
+**Cf.** [7.4](07-smp.md#id10386) (atomic operations: the reservation monitor), [7.3](07-smp.md#id10382) (the multiprocessor instructions at a glance), [7.5](07-smp.md#id10395) (the memory model).
 
 <a id="w-cas"></a>
 #### CAS
@@ -6002,7 +6002,7 @@ The sub-opcodes and the semantics of this group are specified.
 
 **Why it is here.** One of the read-modify-write atomics (see `CAS`). No separate reason is recorded for it.
 
-**Cf.** 7.4 (atomic operations: the reservation monitor), 7.3 (the multiprocessor instructions at a glance), 7.5 (the memory model).
+**Cf.** [7.4](07-smp.md#id10386) (atomic operations: the reservation monitor), [7.3](07-smp.md#id10382) (the multiprocessor instructions at a glance), [7.5](07-smp.md#id10395) (the memory model).
 
 <a id="w-swap"></a>
 #### SWAP
@@ -6056,9 +6056,9 @@ old ← M[Ra] ; M[Ra] ← old + Rs ; Rd ← old     ; 8 bytes (4 for AADD.s32; t
 
 The sub-opcodes and the semantics of this group are specified.
 
-**Why it is here.** One of the fetch-and-operate atomics (see `CAS`), in the place of the PDP-11's read-modify-write instructions, which were indivisible on the Unibus through the `DATIP`/`DATO` pair (7.1).
+**Why it is here.** One of the fetch-and-operate atomics (see `CAS`), in the place of the PDP-11's read-modify-write instructions, which were indivisible on the Unibus through the `DATIP`/`DATO` pair ([7.1](07-smp.md#id10379)).
 
-**Cf.** 7.4 (atomic operations: the reservation monitor), 7.3 (the multiprocessor instructions at a glance), 7.5 (the memory model).
+**Cf.** [7.4](07-smp.md#id10386) (atomic operations: the reservation monitor), [7.3](07-smp.md#id10382) (the multiprocessor instructions at a glance), [7.5](07-smp.md#id10395) (the memory model).
 
 <a id="w-aadd"></a>
 #### AADD
@@ -6120,7 +6120,7 @@ The sub-opcodes and the semantics of this group are specified.
 
 **Why it is here.** The fetch-and-and, or and xor atomics (see `CAS`). No separate reason is recorded for them.
 
-**Cf.** 7.4 (atomic operations: the reservation monitor), 7.3 (the multiprocessor instructions at a glance), 7.5 (the memory model).
+**Cf.** [7.4](07-smp.md#id10386) (atomic operations: the reservation monitor), [7.3](07-smp.md#id10382) (the multiprocessor instructions at a glance), [7.5](07-smp.md#id10395) (the memory model).
 
 <a id="w-aand"></a>
 #### AAND
@@ -6210,7 +6210,7 @@ The sub-opcodes and the semantics of this group are specified.
 
 **Why it is here.** The fetch-and-minimum and maximum atomics, borrowed from LoongArch's richer atomic set: each is a couple of hundred lookup tables and saves a compare-and-swap retry loop.
 
-**Cf.** 7.4 (atomic operations: the reservation monitor), 7.3 (the multiprocessor instructions at a glance), 7.5 (the memory model).
+**Cf.** [7.4](07-smp.md#id10386) (atomic operations: the reservation monitor), [7.3](07-smp.md#id10382) (the multiprocessor instructions at a glance), [7.5](07-smp.md#id10395) (the memory model).
 
 <a id="w-amax"></a>
 #### AMAX
@@ -6316,7 +6316,7 @@ A short `LL`/`SC` sequence must eventually succeed if no other initiator keeps w
 
 **Why it is here.** Load-linked and store-conditional, with the reservation a monitor, because a monitor maps onto the exclusive access of AXI and of FPGA and modern memory systems, where the Unibus's locked read-modify-write (`DATIP`/`DATO`) does not scale as cores multiply. A short sequence must eventually succeed if no other initiator keeps writing the granule, the RISC-V rule.
 
-**Cf.** 7.4 (atomic operations: the reservation monitor), 7.3 (the multiprocessor instructions at a glance), 7.5 (the memory model).
+**Cf.** [7.4](07-smp.md#id10386) (atomic operations: the reservation monitor), [7.3](07-smp.md#id10382) (the multiprocessor instructions at a glance), [7.5](07-smp.md#id10395) (the memory model).
 
 <a id="w-ll"></a>
 #### LL
@@ -6363,11 +6363,11 @@ SC.s32 Rs, (Ra), Rd
 Operation and exceptions as for the entry LLSC above; 1 layout form, each a chart of its own (above).
 <!-- /entries:9.13 -->
 
-## 9.14 System instructions, exceptions and interrupts
+## 9.14 System instructions, exceptions and interrupts<a id="id10581"></a>
 
-*Cf. chapter 6, section 6.14 (system instructions, exceptions and interrupts), section 6.3 (exceptions and interrupts) and section 6.5 (system registers).*
+*Cf. chapter 6, section [6.14](06-kernel.md#id10331) (system instructions, exceptions and interrupts), section [6.3](06-kernel.md#id10262) (exceptions and interrupts) and section [6.5](06-kernel.md#id10280) (system registers).*
 
-**9.14.1** The system group `SYS` holds the privileged and system instructions: `TRAP`, `RTI $mask`, `RTT $mask`, `RET`, `HALT`, `BPT`, `MTPS`, `MFPS`, `SPL`, `MFSR`, `MTSR`, `MTDP`, `MFDP`, `PROBER`, `PROBEW`, `MCOLRD`, `MCOLWR`, `PUSHX`, `POPX`, `GENTER $mask`, and the translation and cache maintenance instructions (`TLBI`, `TLBIA`, `TLBIAS`, `TLBIGP`, `TLBSYNC`, `ICINV`, `ICINVA`).
+**9.14.1** The system group `SYS` holds the privileged and system instructions: `TRAP`, `RTI $mask`, `RTT $mask`, `RET`, `HALT`, `BPT`, `MTPS`, `MFPS`, `SPL`, `MFSR`, `MTSR`, `MTDP`, `MFDP`, `PROBER`, `PROBEW`, `MCOLRD`, `MCOLWR`, `PUSHX`, `POPX`, `GENTER $mask`, and the translation and cache maintenance instructions (`TLBI`, `TLBIA`, `TLBIAS`, `TLBIGP`, `TLBSYNC`, `ICINV`, `ICINVA`).<a id="id10582"></a>
 
 *Commentary.* The official entry of each instruction is below, in this section; the kernel chapter gives the modes, the entry sequence, the system registers and the reasons. **Impact.** *Kernel:* the entries below are the complete list of what the kernel may execute that user code may not, and of what both may; chapter 6 explains how they are used. *Compiler:* none, apart from `TRAP` in system-call stubs. *Hardware:* a class decode and one privilege check.
 
@@ -6401,9 +6401,9 @@ nothing
 
 `LPAD` marks a legal target of an indirect jump or call; no instruction enforces it in ABI version 1.
 
-**Why it is here.** `NOP` is common and has no story; `LPAD` is the landing pad. Landing pads mark the legal targets of indirect jumps and calls so that jump-oriented attacks can be stopped at the transfer, as Intel's indirect-branch tracking and ARM's branch target identification do and OpenBSD enforces. ABI version 1 leaves them off, and the assembler provides `.lpad`; the kernel pain-points and mitigations reports record why deciding later is more expensive (appendix A, section A.1).
+**Why it is here.** `NOP` is common and has no story; `LPAD` is the landing pad. Landing pads mark the legal targets of indirect jumps and calls so that jump-oriented attacks can be stopped at the transfer, as Intel's indirect-branch tracking and ARM's branch target identification do and OpenBSD enforces. ABI version 1 leaves them off, and the assembler provides `.lpad`; the kernel pain-points and mitigations reports record why deciding later is more expensive (appendix A, section [A.1](appendix-a-improvements.md#id10645)).
 
-**Cf.** Appendix A, section A.1 (landing pads).
+**Cf.** Appendix A, section [A.1](appendix-a-improvements.md#id10645) (landing pads).
 
 <a id="w-nop"></a>
 #### NOP
@@ -6462,7 +6462,7 @@ RTT: and then set the trace bit T after the return
 
 **Why it is here.** `RTT` looks redundant against `RTI`, and stays: it sets the trace bit *after* the return rather than before, which is what lets a debugger single-step out of its own trap handler.
 
-**Cf.** 6.3 (exceptions and interrupts), 6.14.
+**Cf.** [6.3](06-kernel.md#id10262) (exceptions and interrupts), [6.14](06-kernel.md#id10331).
 
 <a id="w-rti"></a>
 #### RTI
@@ -6514,7 +6514,7 @@ The chart is the leaf `SYS0-1`, SYS0, prefix `1101000101100`. `sub` (3 bits) sel
 PC ← M[SP] ; SP ← SP + 8
 ```
 
-**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults (9.6.5). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
+**Exceptions** Memory operand: page fault, protection fault or bus error (a read of non-existent memory is a precise abort with cause `BUSFAULT`); there is no alignment fault, and an access that crosses a page changes nothing when either page faults ([9.6.5](#id10523)). Every such fault is precise and the instruction restarts after it, because the register update of an auto-increment or auto-decrement mode is held until the instruction retires.
 
 Not privileged: it is the partner of `CALL`.
 
@@ -6548,7 +6548,7 @@ stop the processor
 
 **Exceptions** Privileged: outside kernel mode the instruction aborts with the privileged-instruction vector.
 
-**Cf.** 6.13.
+**Cf.** [6.13](06-kernel.md#id10328).
 
 
 <a id="w-bpt"></a>
@@ -6584,7 +6584,7 @@ A trap like any other, but kept as its own two-byte instruction because a debugg
 
 **Why it is here.** `BPT` is a trap vector, but a debugger patches it over an existing instruction, so it must be the shortest instruction the machine has; that is why it is kept although `IOT` and `EMT` are not.
 
-**Cf.** 6.3.
+**Cf.** [6.3](06-kernel.md#id10262).
 
 
 <a id="w-fence"></a>
@@ -6618,9 +6618,9 @@ order the memory accesses before it against those after it, for every initiator 
 
 Owed to devices (one `FENCE` separates writing a device's registers from setting its go bit) and to other cores.
 
-**Why it is here.** The memory model is sequentially consistent, so `FENCE` is needed only for what is outside the model: devices and the framebuffer (one `FENCE` between writing a device's registers and setting its go bit, section 3.13) and instruction streams.
+**Why it is here.** The memory model is sequentially consistent, so `FENCE` is needed only for what is outside the model: devices and the framebuffer (one `FENCE` between writing a device's registers and setting its go bit, section [3.13](03-graphics.md#id10150)) and instruction streams.
 
-**Cf.** 7.5 (the memory model), 2.2 (what the processor owes the bus).
+**Cf.** [7.5](07-smp.md#id10395) (the memory model), [2.2](02-bus.md#id10055) (what the processor owes the bus).
 
 
 <a id="w-wfe"></a>
@@ -6652,9 +6652,9 @@ sleep until an interrupt is pending or another core executes SEV
 
 **Exceptions** Privileged: outside kernel mode the instruction aborts with the privileged-instruction vector.
 
-**Why it is here.** `WAIT` was a PDP-11 instruction (sleep until an interrupt); `WFE` subsumes it: it sleeps until an interrupt or another core's `SEV`, and on a uniprocessor it behaves exactly as `WAIT` did. `WFE` and `SEV` belong to the multiprocessor operations (7.10).
+**Why it is here.** `WAIT` was a PDP-11 instruction (sleep until an interrupt); `WFE` subsumes it: it sleeps until an interrupt or another core's `SEV`, and on a uniprocessor it behaves exactly as `WAIT` did. `WFE` and `SEV` belong to the multiprocessor operations ([7.10](07-smp.md#id10426)).
 
-**Cf.** 7.10 (waiting and signalling).
+**Cf.** [7.10](07-smp.md#id10426) (waiting and signalling).
 
 
 <a id="w-sev"></a>
@@ -6688,7 +6688,7 @@ wake every core waiting in WFE
 
 **Why it is here.** The signalling half of `WFE`, so that a core waiting for a lock can sleep instead of spinning and be woken by the core that releases it.
 
-**Cf.** 7.6.
+**Cf.** [7.6](07-smp.md#id10405).
 
 
 ### TLBA: Invalidate all translations; wait for translation invalidations; invalidate the whole instruction cache
@@ -6723,7 +6723,7 @@ ICINVA  : invalidate the whole instruction cache
 
 **Why it is here.** `TLBI` and `TLBIA` broadcast, `TLBSYNC` waits for the other cores, and `ICINV` and `ICINVA` invalidate the instruction cache: a Lisp runtime that compiles a function cannot work without an instruction-cache invalidate.
 
-**Cf.** 7.9 (translation and instruction-cache coherence).
+**Cf.** [7.9](07-smp.md#id10421) (translation and instruction-cache coherence).
 
 <a id="w-tlbia"></a>
 #### TLBIA
@@ -6791,7 +6791,7 @@ For a handler that wants to be interrupted: it can save the exception state and 
 
 **Why it is here.** A handler that can be interrupted must save `EPC` and `EPSW` before it lowers the priority; with only `MFSR` that costs two moves and two stores (sixteen bytes) on every such kernel entry, and the same to restore. The instructions may not show up high in the instruction count, but they save bytes and cycles in a tight, very often used kernel loop.
 
-**Cf.** 6.3, 6.14.
+**Cf.** [6.3](06-kernel.md#id10262), [6.14](06-kernel.md#id10331).
 
 <a id="w-pushx"></a>
 #### PUSHX
@@ -6843,13 +6843,13 @@ The chart is the leaf `SYS0-3`, SYS0, prefix `110100101011110`. `sub` (1 bit) se
 make earlier writes to PTBR, ASID, MMUCTL and VBR, and earlier ICINVs, take effect for the instructions that follow
 ```
 
-**Exceptions** Not privileged (6.2.6). A non-zero pad byte is an illegal instruction.
+**Exceptions** Not privileged ([6.2.6](06-kernel.md#id10261)). A non-zero pad byte is an illegal instruction.
 
-The architecture promises the effect only after the next `ISYNC`; an in-order implementation may make it immediate, and software must not rely on that. It is not privileged, so that a program that writes instructions can issue `ICINV` and then `ISYNC` (7.12.3); the writes to `PTBR`, `ASID`, `MMUCTL` and `VBR` that it also covers are themselves privileged.
+The architecture promises the effect only after the next `ISYNC`; an in-order implementation may make it immediate, and software must not rely on that. It is not privileged, so that a program that writes instructions can issue `ICINV` and then `ISYNC` ([7.12.3](07-smp.md#id10440)); the writes to `PTBR`, `ASID`, `MMUCTL` and `VBR` that it also covers are themselves privileged.
 
-**Why it is here.** Taken from the out-of-order readiness review: it makes earlier writes to `PTBR`, `ASID`, `MMUCTL` and `VBR` take effect for what follows, so an in-order machine may make them immediate and a speculative one has a place to serialise. It serves the aim that the architecture is efficient on both in-order and out-of-order cores (1.4.4).
+**Why it is here.** Taken from the out-of-order readiness review: it makes earlier writes to `PTBR`, `ASID`, `MMUCTL` and `VBR` take effect for what follows, so an in-order machine may make them immediate and a speculative one has a place to serialise. It serves the aim that the architecture is efficient on both in-order and out-of-order cores ([1.4.4](01-introduction.md#id10025)).
 
-**Cf.** 7.5, 6.5.
+**Cf.** [7.5](07-smp.md#id10395), [6.5](06-kernel.md#id10280).
 
 
 <a id="w-hint"></a>
@@ -6917,9 +6917,9 @@ else: ISYNC ; discard the guest's cached translations if the arena's flag or the
 
 **Exceptions** Legal only in the hypervisor mode (H = 1). A guest (H = 0) that executes it, in kernel mode, exits to the hypervisor with exit code 12; in a guest's user mode it is the guest's privileged-instruction exception (the guest's own privilege check comes first). On a machine with no hypervisor (HVE clear) it is an illegal instruction. A reserved mode in `HEPSW` is an illegal instruction and nothing changes.
 
-The one new instruction of the hypervisor mode (6.17). It includes an `ISYNC`: the earlier writes to `PTBR`, `MMUCTL`, `ASID`, `VBR`, `GTBR` and `HTRAP` take effect for what follows. It loads the status word from `HEPSW` and the program counter from `HEPC`, makes the guest's registers the live ones (the ordinary register names mean the guest's own again), clears `H`, and clears every general register whose bit the mask does not name and, with bit 14 of the mask zero, the vector registers and the floating-point flags. There is only this form: the mask is in the instruction and no system register holds it, and the hypervisor keeps nothing in registers across the guest's run. Nothing else is done: no translation-buffer entry is removed unless the arena's flag or the epoch word says so (6.17.26), and no general register is written but the ones the mask clears. If a virtual interrupt line is pending and above the guest's priority, it is taken before the first guest instruction. There is no instruction that leaves a guest: a guest leaves by an exit (a trapped instruction, a hypercall by `TRAP $n`, an interrupt, a stage-2 fault).
+The one new instruction of the hypervisor mode ([6.17](06-kernel.md#id10341)). It includes an `ISYNC`: the earlier writes to `PTBR`, `MMUCTL`, `ASID`, `VBR`, `GTBR` and `HTRAP` take effect for what follows. It loads the status word from `HEPSW` and the program counter from `HEPC`, makes the guest's registers the live ones (the ordinary register names mean the guest's own again), clears `H`, and clears every general register whose bit the mask does not name and, with bit 14 of the mask zero, the vector registers and the floating-point flags. There is only this form: the mask is in the instruction and no system register holds it, and the hypervisor keeps nothing in registers across the guest's run. Nothing else is done: no translation-buffer entry is removed unless the arena's flag or the epoch word says so ([6.17.26](06-kernel.md#id10367)), and no general register is written but the ones the mask clears. If a virtual interrupt line is pending and above the guest's priority, it is taken before the first guest instruction. There is no instruction that leaves a guest: a guest leaves by an exit (a trapped instruction, a hypercall by `TRAP $n`, an interrupt, a stage-2 fault).
 
-**Cf.** 6.17.17, 6.17.18, 6.14.
+**Cf.** [6.17.17](06-kernel.md#id10358), [6.17.18](06-kernel.md#id10359), [6.14](06-kernel.md#id10331).
 
 
 ### MFSR: Move from and to a system register
@@ -6950,7 +6950,7 @@ MTSR: system register `name` ← Rs         ; read-only registers are an illegal
 
 **Exceptions** Privileged: outside kernel mode the instruction aborts with the privileged-instruction vector. An unassigned system register is an illegal instruction.
 
-The register is chosen by name. A write to `MMUCTL` that changes bit 0 discards every cached translation, and a write to `PTBR` that is not accompanied by a new `ASID` discards the entries of the current `ASID`; a write to `ASID` discards nothing that is promised (6.9.4); each takes effect at the next `ISYNC` (6.5.2).
+The register is chosen by name. A write to `MMUCTL` that changes bit 0 discards every cached translation, and a write to `PTBR` that is not accompanied by a new `ASID` discards the entries of the current `ASID`; a write to `ASID` discards nothing that is promised ([6.9.4](06-kernel.md#id10315)); each takes effect at the next `ISYNC` ([6.5.2](06-kernel.md#id10282)).
 
 | Name | Number | Access |
 |---|---|---|
@@ -6988,7 +6988,7 @@ The register is chosen by name. A write to `MMUCTL` that changes bit 0 discards 
 
 **Why it is here.** A paging operating system must install a page table and learn why it was entered, which needs instructions to write `PTBR` and read `EPC`, `EVA` and `ECAUSE`. One general pair reaches all of the system registers by number. The user and supervisor stack pointers are in the set because any kernel must read and write the user stack pointer to build a signal frame, copy a process or switch context.
 
-**Cf.** 6.5 (system registers).
+**Cf.** [6.5](06-kernel.md#id10280) (system registers).
 
 <a id="w-mfsr"></a>
 #### MFSR
@@ -7041,7 +7041,7 @@ MFPS: Rd ← PSW
 
 **Exceptions** `MTPS` is privileged. A `MTPS` value with the reserved mode 2 in a mode field aborts.
 
-**Cf.** 6.2 (modes and the status word).
+**Cf.** [6.2](06-kernel.md#id10254) (modes and the status word).
 
 <a id="w-mtps"></a>
 #### MTPS
@@ -7099,7 +7099,7 @@ Kept despite `MTPS` writing the whole word because it sets the priority alone: a
 
 **Why it is here.** `SPL` stays although `MTPS` writes the whole status word: it sets the priority alone, leaving the trace bit and the modes as they are, so a kernel raising priority around a critical section needs no read-modify-write of the status word. It is the PDP-11 instruction of the same name.
 
-**Cf.** 6.3.
+**Cf.** [6.3](06-kernel.md#id10262).
 
 
 <a id="w-trap"></a>
@@ -7135,7 +7135,7 @@ The replacement for the PDP-11 `IOT` and `EMT`. `TRAP` is one word with an 8-bit
 
 **Why it is here.** One word carries an 8-bit vector number, so the vector range of 256 and the two-byte common case are kept together. `IOT` and `EMT`, which were `TRAP` at two particular vectors on the PDP-11, are not provided.
 
-**Cf.** 6.3, 6.11 (system calls).
+**Cf.** [6.3](06-kernel.md#id10262), [6.11](06-kernel.md#id10321) (system calls).
 
 
 <a id="w-tlbi"></a>
@@ -7169,7 +7169,7 @@ invalidate the translation-buffer entry for the page containing the address in R
 
 **Why it is here.** It broadcasts: a translation changed by one core must be invalidated on all of them, and `TLBSYNC` waits for it.
 
-**Cf.** 7.5, 6.9.
+**Cf.** [7.5](07-smp.md#id10395), [6.9](06-kernel.md#id10310).
 
 
 ### TLBIAS: Invalidate by address-space number; invalidate by guest-physical page
@@ -7204,7 +7204,7 @@ An implementation may discard more than is asked: one that keeps no guest-physic
 
 **Why it is here.** A context switch that reuses an address-space number, or a process that ends, must remove every translation of that number, not one page at a time; `TLBIAS` does it in one instruction. `TLBIGP` is for the hypervisor, which changes a second-stage entry and knows only the guest-physical page.
 
-**Cf.** 6.9.3, 6.17.25.
+**Cf.** [6.9.3](06-kernel.md#id10314), [6.17.25](06-kernel.md#id10366).
 
 <a id="w-tlbias"></a>
 #### TLBIAS
@@ -7259,9 +7259,9 @@ MFDP: Rd ← DP
 
 `DP` is the thread pointer in user mode and the per-CPU pointer in kernel mode; there is one copy per mode.
 
-**Why it is here.** `DP` descends from the 6502's zero page and is kept for code density (a short displacement from `DP`); it is also the thread pointer in user mode and, in kernel mode, the per-CPU pointer that an SMP kernel wants (7.8). `MTDP` and `MFDP` read and write the current mode's copy.
+**Why it is here.** `DP` descends from the 6502's zero page and is kept for code density (a short displacement from `DP`); it is also the thread pointer in user mode and, in kernel mode, the per-CPU pointer that an SMP kernel wants ([7.8](07-smp.md#id10415)). `MTDP` and `MFDP` read and write the current mode's copy.
 
-**Cf.** 7.8 (per-CPU state).
+**Cf.** [7.8](07-smp.md#id10415) (per-CPU state).
 
 <a id="w-mtdp"></a>
 #### MTDP
@@ -7313,11 +7313,11 @@ The chart is the leaf `SYSR-2`, SYSR, prefix `1100100110`. `op1` is `reg5`: regi
 invalidate the instruction-cache line containing the address in Rs
 ```
 
-**Exceptions** Not privileged (6.2.6): a program that generates code needs it.
+**Exceptions** Not privileged ([6.2.6](06-kernel.md#id10261)): a program that generates code needs it.
 
 **Why it is here.** Instruction-cache invalidation, by address (`ICINV`) and whole (`ICINVA`). The reason is the one given for `TLBA`: a runtime that compiles a function cannot work without it.
 
-**Cf.** 7.5.
+**Cf.** [7.5](07-smp.md#id10395).
 
 
 ### MCOLRD: Read and write the colours of a block of granules, packed
@@ -7350,11 +7350,11 @@ Rs and Rn (MCOLRD), Rd and Rn (MCOLWR) must be multiples of 32, or the misaligne
 
 **Exceptions** Privileged: outside kernel mode the instruction aborts with the privileged-instruction vector. Page fault or protection fault as a load or a store of the data address (the buffer is ordinary memory, read or written as such); the misaligned-access vector for a count or an address that is not a multiple of 32. No colour is compared and the colour field of the pointers is not looked at. The registers are updated as work completes, so a fault leaves a consistent state and the instruction restarts from its registers.
 
-The colours are read and written whatever the page-table entry of the data address says about colour, so a kernel that has mapped a page without the coloured bit still reaches its colours. Two granules share a byte; the buffer is the form in which a kernel or hypervisor saves the colours of a page it writes out or moves, and restores them when the page comes back (6.8.11).
+The colours are read and written whatever the page-table entry of the data address says about colour, so a kernel that has mapped a page without the coloured bit still reaches its colours. Two granules share a byte; the buffer is the form in which a kernel or hypervisor saves the colours of a page it writes out or moves, and restores them when the page comes back ([6.8.11](06-kernel.md#id10306)).
 
 **Why it is here.** A kernel or a hypervisor that writes a page out, moves it or hands it to another owner has to save the page's colours with the page and clear them for the new owner, or the colours of the old owner's blocks show through. Colours are held where no load or store reaches, so two privileged block words, one to read and one to write them in a packed form, are the only way. The record names no earlier machine for them.
 
-**Cf.** 6.8, 6.8.11.
+**Cf.** [6.8](06-kernel.md#id10295), [6.8.11](06-kernel.md#id10306).
 
 <a id="w-mcolrd"></a>
 #### MCOLRD
@@ -7411,7 +7411,7 @@ Taken from the VAX `PROBER` and `PROBEW`: the kernel validates a user address be
 
 **Why it is here.** Taken from the VAX `PROBER` and `PROBEW`: the kernel validates a user address before using it, and it replaces the `nofault` global of the V7 kernel for the address-validation case.
 
-**Cf.** 6.11 (the user-memory guard), 6.6.
+**Cf.** [6.11](06-kernel.md#id10321) (the user-memory guard), [6.6](06-kernel.md#id10283).
 
 <a id="w-prober"></a>
 #### PROBER
@@ -7469,7 +7469,7 @@ The compare-and-trap of the run-time checks. The condition names are those of `C
 
 **Why it is here.** I asked for range checks on a register value and decided a trap-if-zero, a two-bound check and a compare-and-trap with a table of check sites; the names and forms were accepted on 2026-11-17 and the prefix optimiser placed them. The census of the corpus showed that every check of a subscript is an unsigned compare against an immediate that fits 12 bits, which is why the immediate form is 12 bits and why the table, not a stub, says which check failed.
 
-**Cf.** 9.14 (the check words), docs/encoding-work/check-instructions.md.
+**Cf.** [9.14](#id10581) (the check words), docs/encoding-work/check-instructions.md.
 
 <a id="w-ctcc"></a>
 #### CTCC
@@ -7595,92 +7595,92 @@ The two-bound check, for an index whose lower bound is not zero (the Pascal and 
 **Cf.** docs/encoding-work/check-instructions.md.
 <!-- /entries:9.14 -->
 
-## 9.15 Faults, restart and memory management
+## 9.15 Faults, restart and memory management<a id="id10583"></a>
 
-*Cf. chapter 6, section 6.4 (faults and restart) and sections 6.6 to 6.10 (memory management).*
+*Cf. chapter 6, section [6.4](06-kernel.md#id10276) (faults and restart) and sections [6.6](06-kernel.md#id10283) to [6.10](06-kernel.md#id10317) (memory management).*
 
-**9.15.1** A fault is a trap, an abort, a progress stop in a block operation or a machine check, and every instruction either completes or is annulled and restarted with no state to undo (`MCPY` and its kin keep their progress in registers); the page-table format, the memory types and the translation registers are in the kernel chapter.
+**9.15.1** A fault is a trap, an abort, a progress stop in a block operation or a machine check, and every instruction either completes or is annulled and restarted with no state to undo (`MCPY` and its kin keep their progress in registers); the page-table format, the memory types and the translation registers are in the kernel chapter.<a id="id10584"></a>
 
-**9.15.2** A fused instruction (`MOVCALL`, `POPRET`, `POPMRET`, `MOV2`) is restarted whole after a fault: no part of it is visible as a separate instruction.
+**9.15.2** A fused instruction (`MOVCALL`, `POPRET`, `POPMRET`, `MOV2`) is restarted whole after a fault: no part of it is visible as a separate instruction.<a id="id10585"></a>
 
-*Commentary.* The instruction-set consequence is the restart rule: the register update of an auto-increment mode is held until the instruction retires. **Impact.** *Kernel:* see 6.4. *Compiler:* no scheduling restriction arises from faults. *Hardware:* a single-entry undo buffer and a read-only walker.
+*Commentary.* The instruction-set consequence is the restart rule: the register update of an auto-increment mode is held until the instruction retires. **Impact.** *Kernel:* see [6.4](06-kernel.md#id10276). *Compiler:* no scheduling restriction arises from faults. *Hardware:* a single-entry undo buffer and a read-only walker.
 
-## 9.16 Position-independent code
+## 9.16 Position-independent code<a id="id10586"></a>
 
-**9.16.1** Position-independent code costs nothing extra on this machine: every access to code or data in the same module is PC-relative by an ordinary addressing mode, so there is no GOT register and no prologue to set one up.
+**9.16.1** Position-independent code costs nothing extra on this machine: every access to code or data in the same module is PC-relative by an ordinary addressing mode, so there is no GOT register and no prologue to set one up.<a id="id10587"></a>
 
-**9.16.2** A call to an imported function is `CALLI got_slot(PC)` and a PLT stub is the single instruction `JMPI got_slot(PC)`; an imported variable's address is one `MOV got_slot(PC), Rd`.
+**9.16.2** A call to an imported function is `CALLI got_slot(PC)` and a PLT stub is the single instruction `JMPI got_slot(PC)`; an imported variable's address is one `MOV got_slot(PC), Rd`.<a id="id10588"></a>
 
-**9.16.3** A position-independent access to a global is no longer than an absolute one: four bytes within 32 KB and six within 2 GB, against six for a 32-bit absolute address.
+**9.16.3** A position-independent access to a global is no longer than an absolute one: four bytes within 32 KB and six within 2 GB, against six for a 32-bit absolute address.<a id="id10589"></a>
 
-**9.16.4** The thread pointer is `DP`, so the local-exec thread-local model is one six-byte `MOV tls_offset(DP), Rd`.
+**9.16.4** The thread pointer is `DP`, so the local-exec thread-local model is one six-byte `MOV tls_offset(DP), Rd`.<a id="id10590"></a>
 
-**9.16.5** A six-byte branch reaches ±4 GiB, so no linker veneers are needed for any binary smaller than that; the assembler's and the linker's branch relaxation both reduce to choosing a length.
+**9.16.5** A six-byte branch reaches ±4 GiB, so no linker veneers are needed for any binary smaller than that; the assembler's and the linker's branch relaxation both reduce to choosing a length.<a id="id10591"></a>
 
-**9.16.6** `R12` is the scratch register of the linker and of the assembler: the linker uses it for an imported call, and the assembler writes it in the sequences of `ABS`, `MIN`, `MIN.u64`, `MAX` and `MAX.u64` (9.7.6). It is caller-saved, so neither use costs a program anything it keeps across a call. The ABI (appendix C) decides that imports are called without a PLT stub.
+**9.16.6** `R12` is the scratch register of the linker and of the assembler: the linker uses it for an imported call, and the assembler writes it in the sequences of `ABS`, `MIN`, `MIN.u64`, `MAX` and `MAX.u64` ([9.7.6](#id10534)). It is caller-saved, so neither use costs a program anything it keeps across a call. The ABI (appendix C) decides that imports are called without a PLT stub.<a id="id10592"></a>
 
 *Commentary.* **Precedent.** On i386 a position-independent executable reserved `%ebx` (one of eight registers) for the GOT base and set it in every prologue, which cost a few percent of size and speed; x86-64 fixed that with RIP-relative addressing, and AArch64 needs linker veneers because its branches reach only 128 MB. **Trade-offs.** The two-byte PC-relative form is the shortest, so position-independent data access is slightly smaller than absolute access; the price is a GOT load per imported call site where a PLT stub would cost a load per function. **Improvements.** Position-independence is a side effect of three decisions made for other reasons: PC-relative as an ordinary mode (adopted because the PC left the register file), variable-length encoding (for density) and `DP` (a 6502 zero-page descendant kept for density), which is exactly the thread pointer. **Benefits.** OpenBSD builds everything position-independent by default, and here that costs nothing. **Modern comparables.** x86-64 RIP-relative addressing; AArch64 `ADRP` with a GOT load and veneers for far calls. **Impact.** *Kernel:* a loader applies only relocations for data pointers, and write-xor-execute and randomisation come with no code penalty. *Compiler:* `-fPIE` is the default and emits the same instructions as `-fno-pic` for local data; no reserved register, no per-function setup. *Hardware:* nothing; the PC-relative mode is in the address adder already.
 
-## 9.17 What was rejected
+## 9.17 What was rejected<a id="id10593"></a>
 
-**9.17.1** The architecture refuses, by design, every feature that adds hidden state, an unbounded instruction, a second operand path or a mode bit that changes what other instructions mean.
+**9.17.1** The architecture refuses, by design, every feature that adds hidden state, an unbounded instruction, a second operand path or a mode bit that changes what other instructions mean.<a id="id10594"></a>
 
-**9.17.2** From the PDP-11 and VAX it refuses general memory-to-memory operands, deferred addressing as a general form (only `JMPI` and `CALLI` are deferred), unbounded instructions with hidden microstate (`MOVC5`, `EDITPC`), packed decimal, hardware call frames (`CALLS`, `CALLG`), the PC as a general register, multiple floating-point formats, `POLY`, the `IOT`, `EMT`, `WAIT` and `RESET` instructions, a distinct low-half unsigned multiply, and the PDP-11's compare operand order.
+**9.17.2** From the PDP-11 and VAX it refuses general memory-to-memory operands, deferred addressing as a general form (only `JMPI` and `CALLI` are deferred), unbounded instructions with hidden microstate (`MOVC5`, `EDITPC`), packed decimal, hardware call frames (`CALLS`, `CALLG`), the PC as a general register, multiple floating-point formats, `POLY`, the `IOT`, `EMT`, `WAIT` and `RESET` instructions, a distinct low-half unsigned multiply, and the PDP-11's compare operand order.<a id="id10595"></a>
 
-**9.17.3** From x86 it refuses partial-register writes that preserve upper bits, operand-size and `REX` prefixes, segmentation, condition codes altogether, implicit registers for multiply, divide and shift count, the x87 stack, transcendental instructions and byte-granular instruction fetch.
+**9.17.3** From x86 it refuses partial-register writes that preserve upper bits, operand-size and `REX` prefixes, segmentation, condition codes altogether, implicit registers for multiply, divide and shift count, the x87 stack, transcendental instructions and byte-granular instruction fetch.<a id="id10596"></a>
 
-**9.17.4** From the RISC family it refuses a register hardwired to zero (a thirty-second of a 32-register file), branch delay slots, register windows and software-refilled translation buffers.
+**9.17.4** From the RISC family it refuses a register hardwired to zero (a thirty-second of a 32-register file), branch delay slots, register windows and software-refilled translation buffers.<a id="id10597"></a>
 
-**9.17.5** It also refuses features of its own invention: NUL-terminated string instructions (`MSCN` with an explicit maximum gives a bounded `strlen`), `CRC32` words (carry-less multiply is the primitive under every CRC), reciprocal-estimate instructions, NaN payload propagation, a 32-bit profile, an eight-byte instruction alignment, `MOVT` and `MOVK` partial-immediate inserts, hardware tag checking, store-with-write-barrier, a self-synchronising encoding, and a scalar instruction for sub-1-bit inference (the accelerator of chapter 8 does it).
+**9.17.5** It also refuses features of its own invention: NUL-terminated string instructions (`MSCN` with an explicit maximum gives a bounded `strlen`), `CRC32` words (carry-less multiply is the primitive under every CRC), reciprocal-estimate instructions, NaN payload propagation, a 32-bit profile, an eight-byte instruction alignment, `MOVT` and `MOVK` partial-immediate inserts, hardware tag checking, store-with-write-barrier, a self-synchronising encoding, and a scalar instruction for sub-1-bit inference (the accelerator of chapter 8 does it).<a id="id10598"></a>
 
-*Commentary.* **Precedent.** The VAX's `EDITPC` is a bytecode interpreter in microcode, and DEC needed a separate control chip for the PDP-11's commercial instruction set and shipped none; the VAX's hardware call frames ran slower than the equivalent sequence on later models; ARM32's `PC+8` and MIPS's delay slot expose one implementation's pipeline forever. **Trade-offs.** Each refusal gives up a real convenience: the lost `MOV (R1)+,(R2)+` copy loop, the byte-wide `ADDB`, the inline-argument `JSR`. Section 9.18 says what replaces each. **Improvements.** The common pattern is that a refused feature was either subsumed by a more general one (`MCPY` for the copy loop) or paid its cost in every implementation for a few users (`EDITPC`). **Benefits.** An instruction set a small in-order core can implement completely and a compiler can target without exceptions. **Modern comparables.** RISC-V and AArch64 also refuse memory-to-memory operands and delay slots; **Impact.** *Kernel:* no instruction has a restart state except the three that keep their progress in architectural registers, so a fault is always restartable. *Compiler:* no special cases: every operand rule is uniform, one memory operand and the rest registers. *Hardware:* no microcode engine, no second operand path, no hidden-state latch, no alignment rotator in the fetch path.
+*Commentary.* **Precedent.** The VAX's `EDITPC` is a bytecode interpreter in microcode, and DEC needed a separate control chip for the PDP-11's commercial instruction set and shipped none; the VAX's hardware call frames ran slower than the equivalent sequence on later models; ARM32's `PC+8` and MIPS's delay slot expose one implementation's pipeline forever. **Trade-offs.** Each refusal gives up a real convenience: the lost `MOV (R1)+,(R2)+` copy loop, the byte-wide `ADDB`, the inline-argument `JSR`. Section [9.18](#id10599) says what replaces each. **Improvements.** The common pattern is that a refused feature was either subsumed by a more general one (`MCPY` for the copy loop) or paid its cost in every implementation for a few users (`EDITPC`). **Benefits.** An instruction set a small in-order core can implement completely and a compiler can target without exceptions. **Modern comparables.** RISC-V and AArch64 also refuse memory-to-memory operands and delay slots; **Impact.** *Kernel:* no instruction has a restart state except the three that keep their progress in architectural registers, so a fault is always restartable. *Compiler:* no special cases: every operand rule is uniform, one memory operand and the rest registers. *Hardware:* no microcode engine, no second operand path, no hidden-state latch, no alignment rotator in the fetch path.
 
-## 9.18 Idioms: restored, lost and replaced
+## 9.18 Idioms: restored, lost and replaced<a id="id10599"></a>
 
-**9.18.1** Several idioms that the PDP-11 and VAX had and later RISC designs dropped are restored: subtract-one-and-branch (`SOB`, here in both directions), probe an address without faulting (`PROBER`, `PROBEW`), bit-field extract and insert, find-first-set (`CTZ`, `CLZ`), byte swap, block move, fill, compare and scan with their progress held in registers, the register-save mask (`PUSHM`, `POPM`, the useful half of `CALLS`), and carry-less multiply.
+**9.18.1** Several idioms that the PDP-11 and VAX had and later RISC designs dropped are restored: subtract-one-and-branch (`SOB`, here in both directions), probe an address without faulting (`PROBER`, `PROBEW`), bit-field extract and insert, find-first-set (`CTZ`, `CLZ`), byte swap, block move, fill, compare and scan with their progress held in registers, the register-save mask (`PUSHM`, `POPM`, the useful half of `CALLS`), and carry-less multiply.<a id="id10600"></a>
 
-**9.18.2** The VAX's counted-string instructions are largely present: `MOVC3` is `MCPY`, `CMPC3` is `MCMP`, `LOCC` is `MSCN`, `SKPC` is `MSCNN`, and `MOVC5` is `MCPY` plus `MSET`. Table-translated move, table scans and substring search are absent because a per-byte table lookup stops a block operation from streaming.
+**9.18.2** The VAX's counted-string instructions are largely present: `MOVC3` is `MCPY`, `CMPC3` is `MCMP`, `LOCC` is `MSCN`, `SKPC` is `MSCNN`, and `MOVC5` is `MCPY` plus `MSET`. Table-translated move, table scans and substring search are absent because a per-byte table lookup stops a block operation from streaming.<a id="id10601"></a>
 
-**9.18.3** Deliberately lost, with their replacements: memory-to-memory `MOV` (replaced by `MCPY`); autoincrement-deferred and the dispatch-table idiom (replaced by `JTAG` for tag dispatch and a scaled-index `JMP` for the rest); `JSR Rn` and `RTS Rn` with inline arguments and cheap coroutines (replaced by `CALL` and `RET` with the return address on the stack where every unwinder and debugger expects it); the VAX `CASE` and `INDEX` instructions (replaced by a compare, branch and scaled `JMP`); byte and word ALU operations (`MOV.u8`, the operation, `MOV.s8`: three instructions where the PDP-11 had one); and the flag set and clear instructions, which a machine with no flags has no use for.
+**9.18.3** Deliberately lost, with their replacements: memory-to-memory `MOV` (replaced by `MCPY`); autoincrement-deferred and the dispatch-table idiom (replaced by `JTAG` for tag dispatch and a scaled-index `JMP` for the rest); `JSR Rn` and `RTS Rn` with inline arguments and cheap coroutines (replaced by `CALL` and `RET` with the return address on the stack where every unwinder and debugger expects it); the VAX `CASE` and `INDEX` instructions (replaced by a compare, branch and scaled `JMP`); byte and word ALU operations (`MOV.u8`, the operation, `MOV.s8`: three instructions where the PDP-11 had one); and the flag set and clear instructions, which a machine with no flags has no use for.<a id="id10602"></a>
 
-**9.18.4** Subsumed, so not losses: `SXT` (the conversion moves), `SWAB` (`BSWAP`), `MARK` (the convention it served is gone), `ASH` and `ASHC` (the shifts take a register count), `MFPI` and `MTPI` (`PROBER` with the previous-mode bits and the user-memory guard), `MUL.u64` (identical to `MUL` in the low half), and `ROL` (an assembler alias for `ROR`).
+**9.18.4** Subsumed, so not losses: `SXT` (the conversion moves), `SWAB` (`BSWAP`), `MARK` (the convention it served is gone), `ASH` and `ASHC` (the shifts take a register count), `MFPI` and `MTPI` (`PROBER` with the previous-mode bits and the user-memory guard), `MUL.u64` (identical to `MUL` in the low half), and `ROL` (an assembler alias for `ROR`).<a id="id10603"></a>
 
-**9.18.5** Measurements decide what is included, and the compiler uses more of the set than the first compiler did: `SETCC`, `ABS`, `MIN` and `MAX` (the last three assembler aliases, 9.7.6), the bit-field instructions, the strided auto-increment modes and the scaled index are all emitted, and the fused pairs are 19,786 instructions of the corpus.
+**9.18.5** Measurements decide what is included, and the compiler uses more of the set than the first compiler did: `SETCC`, `ABS`, `MIN` and `MAX` (the last three assembler aliases, [9.7.6](#id10534)), the bit-field instructions, the strided auto-increment modes and the scaled index are all emitted, and the fused pairs are 19,786 instructions of the corpus.<a id="id10604"></a>
 
-**9.18.6** The compiler fuses a move before a call (`MOVCALL`), a pop before a return (`POPRET`, `POPMRET`) and two register moves (`MOV2`); the pairs are matched by dynamic programming after register allocation, two bytes saved a pair, 39,674 bytes (4.16%) in the corpus when fusion was first added. The mask of a `POPMRET` names `R8` to `R15`, so a save of `R24` to `R31` does not fuse.
+**9.18.6** The compiler fuses a move before a call (`MOVCALL`), a pop before a return (`POPRET`, `POPMRET`) and two register moves (`MOV2`); the pairs are matched by dynamic programming after register allocation, two bytes saved a pair, 39,674 bytes (4.16%) in the corpus when fusion was first added. The mask of a `POPMRET` names `R8` to `R15`, so a save of `R24` to `R31` does not fuse.<a id="id10605"></a>
 
-**9.18.7** A dense `switch` is a bounds check, one unsigned compare-and-branch to the default (`cbhis`), and a jump through a table with eight-byte entries placed after the return (the analogue of the VAX `CASEL`); any other `switch` is a binary search, which costs 0.27% in static size and takes the opcode dispatch of Lua from 225.1 million to 148.7 million instructions executed. The jump tables are 3.4% to 5.0% fewer cycles on Lua in the timing model and 806 bytes smaller.
+**9.18.7** A dense `switch` is a bounds check, one unsigned compare-and-branch to the default (`cbhis`), and a jump through a table with eight-byte entries placed after the return (the analogue of the VAX `CASEL`); any other `switch` is a binary search, which costs 0.27% in static size and takes the opcode dispatch of Lua from 225.1 million to 148.7 million instructions executed. The jump tables are 3.4% to 5.0% fewer cycles on Lua in the timing model and 806 bytes smaller.<a id="id10606"></a>
 
-**9.18.8** Signed division by a power of two, and a pointer difference, are shifts; signed division and remainder of an `int` by a constant are a multiply and a shift (2 to 6 and 6 to 10 bytes longer than the plain code, 30% to 67% fewer cycles in micro-benchmarks). Unsigned and 64-bit division by a constant needs a `MULH`-based tree and is not done.
+**9.18.8** Signed division by a power of two, and a pointer difference, are shifts; signed division and remainder of an `int` by a constant are a multiply and a shift (2 to 6 and 6 to 10 bytes longer than the plain code, 30% to 67% fewer cycles in micro-benchmarks). Unsigned and 64-bit division by a constant needs a `MULH`-based tree and is not done.<a id="id10607"></a>
 
-**9.18.9** An array index is scaled by the addressing mode and not by a shift and an add, including an index that is converted from a narrower type first (the inner loop of the `bs_ec` benchmark, 31% fewer instructions); a walk down an array is a strided post-increment; multiplication by 5 or 9 is a `LEA`.
+**9.18.9** An array index is scaled by the addressing mode and not by a shift and an add, including an index that is converted from a narrower type first (the inner loop of the `bs_ec` benchmark, 31% fewer instructions); a walk down an array is a strided post-increment; multiplication by 5 or 9 is a `LEA`.<a id="id10608"></a>
 
-*Commentary on 9.18.6 to 9.18.9.* **Precedent.** The VAX back end of the portable C compiler used `CASEL`, the autoincrement modes and `INDEX` for these jobs; this list is what survived of that table on this CPU. **Trade-offs.** Each pass was measured against its cost: the size-for-speed passes (division by constants, jump tables) lengthen the code a little and shorten the run a lot, and the static-single-assignment form was left off because it ran 3.2% to 5.1% slower in the timing model. **Impact.** *Kernel:* a switch in a driver or a system-call dispatch is a table. *Compiler:* every item is a switchable pass with its own flag, so a regression can be bisected. *Hardware:* none of these needs an instruction that the entries do not already describe.
+*Commentary on [9.18.6](#id10605) to [9.18.9](#id10608).* **Precedent.** The VAX back end of the portable C compiler used `CASEL`, the autoincrement modes and `INDEX` for these jobs; this list is what survived of that table on this CPU. **Trade-offs.** Each pass was measured against its cost: the size-for-speed passes (division by constants, jump tables) lengthen the code a little and shorten the run a lot, and the static-single-assignment form was left off because it ran 3.2% to 5.1% slower in the timing model. **Impact.** *Kernel:* a switch in a driver or a system-call dispatch is a table. *Compiler:* every item is a switchable pass with its own flag, so a regression can be bisected. *Hardware:* none of these needs an instruction that the entries do not already describe.
 
 *Commentary.* **Precedent.** The PDP-11's `JSR Rn` put the return address in a register of the caller's choosing, which made coroutines a pair of `JSR`s and inline arguments free; the VAX replaced it with `CALLS` and a frame, which was slower than the code it replaced. **Trade-offs.** The most frequently felt loss in hand-written code is the byte-wide read-modify-write; the compiler never notices it. **Improvements.** `SOB` branches either way, with four reaches; the block operations keep their progress in registers, which is what the VAX got wrong, so a fault restarts for free. **Benefits.** The code a compiler emits is the code the table above measures, and the extras are for the people who write assembler. **Modern comparables.** x86 keeps `LOOP` and the string instructions with `REP`; AArch64 has bit-field moves and no memory-to-memory forms; RISC-V has none of them in the base. **Impact.** *Kernel:* `PROBER` and `PROBEW` replace the `nofault` global in the user-copy routines. *Compiler:* idioms the compiler never emits are not built for it, so the compiler's instruction selection stays small. *Hardware:* each restored idiom is a few hundred gates of existing datapath, and each lost one is a decode that never existed.
 
-## 9.19 Side by side: the PDP-11, the VAX and the pdp64
+## 9.19 Side by side: the PDP-11, the VAX and the pdp64<a id="id10609"></a>
 
-**9.19.1** The word is 64 bits against the PDP-11's 16 and the VAX's 32, the registers are 32, the virtual address is 39, 48 or 57 bits with 40 physical in the present implementation, and the instruction count is 618 instruction words in 226 leaves (361 of them in the vector family), against the VAX's 304.
+**9.19.1** The word is 64 bits against the PDP-11's 16 and the VAX's 32, the registers are 32, the virtual address is 39, 48 or 57 bits with 40 physical in the present implementation, and the instruction count is 618 instruction words in 226 leaves (361 of them in the vector family), against the VAX's 304.<a id="id10610"></a>
 
-**9.19.2** The program counter is not a register, there is no argument pointer, and the frame pointer and the linker scratch are ordinary software conventions.
+**9.19.2** The program counter is not a register, there is no argument pointer, and the frame pointer and the linker scratch are ordinary software conventions.<a id="id10611"></a>
 
-**9.19.3** An instruction has one or two operands (three for the block operations) and at most one memory operand, against the PDP-11's two and the VAX's six.
+**9.19.3** An instruction has one or two operands (three for the block operations) and at most one memory operand, against the PDP-11's two and the VAX's six.<a id="id10612"></a>
 
-**9.19.4** The PDP-11 and the VAX had the four condition codes `N`, `Z`, `V` and `C`; the pdp64 has none, and branches on a comparison of two registers. Floating point is in the base and in the general registers, with three IEEE formats (half, single, double; the half only converted) and no mode bits that change the meaning of other instructions, where the PDP-11 had `FPS.FD`, `FL` and `FT` and the VAX had rounding bits in the status word.
+**9.19.4** The PDP-11 and the VAX had the four condition codes `N`, `Z`, `V` and `C`; the pdp64 has none, and branches on a comparison of two registers. Floating point is in the base and in the general registers, with three IEEE formats (half, single, double; the half only converted) and no mode bits that change the meaning of other instructions, where the PDP-11 had `FPS.FD`, `FL` and `FT` and the VAX had rounding bits in the status word.<a id="id10613"></a>
 
-**9.19.5** An instruction is two, four or six bytes (one to three parcels of 16 bits), or ten with a 64-bit literal, against the PDP-11's two to six and the VAX's one to more than fifty.
+**9.19.5** An instruction is two, four or six bytes (one to three parcels of 16 bits), or ten with a 64-bit literal, against the PDP-11's two to six and the VAX's one to more than fifty.<a id="id10614"></a>
 
 *Commentary.* **Precedent.** The PDP-11 and VAX instruction formats, with their encodings drawn side by side, are in the instruction-set text, section 13. **Trade-offs.** The pdp64 keeps what made the PDP-11 pleasant, orthogonal addressing and a small register set, and what made the VAX powerful, a register-save mask and string operations, and drops what made both expensive: memory-to-memory operands and unbounded instructions. **Improvements.** The compiler's code averages 3.26 bytes an instruction on the 841-file corpus and 2.93 executed. **Benefits.** A processor that is smaller than either predecessor while running 64-bit code. **Modern comparables.** The closest family is AArch64 in the number of registers and addressing modes and RISC-V compressed in density; **Impact.** *Kernel:* the exception model is the PDP-11's with the VAX's per-mode stacks. *Compiler:* one memory operand makes instruction selection a register-allocation problem, as on a RISC. *Hardware:* a decoder that finds the length from a prefix of the first parcel, and no microcode.
 
-## 9.20 What was taken from LoongArch, and what was not
+## 9.20 What was taken from LoongArch, and what was not<a id="id10615"></a>
 
-**9.20.1** LoongArch64 is the most recent clean-room instruction set designed without an ideological commitment: it borrowed from MIPS, RISC-V and ARM as each had the better answer, which is the posture of the pdp64.
+**9.20.1** LoongArch64 is the most recent clean-room instruction set designed without an ideological commitment: it borrowed from MIPS, RISC-V and ARM as each had the better answer, which is the posture of the pdp64.<a id="id10616"></a>
 
-**9.20.2** Adopted from it: bit manipulation in the base (`CLO`, `CLZ`, `CTZ`, bit-field moves, byte reverse), a richer atomic set (fetch-and-minimum and maximum), memory type as a page attribute, and 32 registers, which the prefix-coded encoding has the bits for.
+**9.20.2** Adopted from it: bit manipulation in the base (`CLO`, `CLZ`, `CTZ`, bit-field moves, byte reverse), a richer atomic set (fetch-and-minimum and maximum), memory type as a page attribute, and 32 registers, which the prefix-coded encoding has the bits for.<a id="id10617"></a>
 
-**9.20.3** Declined, with reasons: `R0` hardwired to zero (a thirty-second of a 32-register file, and `CLR` and `NEG` are one parcel already); `FCSR` rounding-mode bits (hidden state that changes other instructions); four PC-relative address-formation instructions (one `LEA` carries 32 bits); and separate vector register files (chapter 8).
+**9.20.3** Declined, with reasons: `R0` hardwired to zero (a thirty-second of a 32-register file, and `CLR` and `NEG` are one parcel already); `FCSR` rounding-mode bits (hidden state that changes other instructions); four PC-relative address-formation instructions (one `LEA` carries 32 bits); and separate vector register files (chapter 8).<a id="id10618"></a>
 
-**9.20.4** A branch-free conditional select for constant-time code, `MASKEQZ` and `MASKNEZ`, is adopted, and so is the bit select `BSEL` (9.9.6).
+**9.20.4** A branch-free conditional select for constant-time code, `MASKEQZ` and `MASKNEZ`, is adopted, and so is the bit select `BSEL` ([9.9.6](#id10549)).<a id="id10619"></a>
 
 *Commentary.* **Precedent.** LoongArch has a fixed 32-bit encoding with room for two register fields and a displacement, and needs four instructions to form an address; this machine's variable length reverses that trade-off. **Improvements.** The same idea is right or wrong depending on the encoding around it, and each adoption is judged against this encoding. **Benefits.** Borrowing the tested parts saves design time and avoids their bugs. **Modern comparables.** LoongArch itself; the RISC-V bit-manipulation extensions (Zbb, Zbs) do much of the same. **Impact.** *Kernel:* atomics with barriers make a lock acquire one instruction. *Compiler:* bit operations in the base mean the compiler can use them without a feature test. *Hardware:* each adopted idea is a few hundred lookup tables and each declined one is a block not built.

@@ -2,6 +2,11 @@
 # Order is the order of the book. The UUIDs are names, not numbers. sources.txt says which Markdown of the manual makes each entry.
 n:id00001    About this manual
 
+# sections, statements and figures declared in the text: their numbers begin with the chapter's
+sec:root:chapter
+sec:prefix:
+fig:label:
+
 p:label:Part
 p:number:roman
 p:id00100    The architecture
@@ -27,7 +32,7 @@ p:id00300    Appendices
 c:label:Appendix
 c:number:letter
 c:count:1
-c:id03001    Possible improvements not decided on yet
+c:id03001    Improvements beyond the PDP-11
 c:id03003    Glossary
 c:id03004    The ABI, version 1
 c:id03005    The assembly language and the object format
