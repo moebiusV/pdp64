@@ -1,0 +1,1 @@
+hexitr is a system register: use mfsr to read it (it is read only, mtsr refuses it)

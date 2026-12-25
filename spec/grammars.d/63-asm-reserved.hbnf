@@ -1,0 +1,15 @@
+; targets: spec
+; The words of the assembly language that are not names (docs/asm-syntax.md, "Words that are not symbols"; errata 244), written once.  A name that is one of these, or that ends in a value mark,
+; is read by as64 as the word it is (a register, a base, a system register, the head of a floating-point constant, a value), or refused, when it is written bare; written in double quotes it is
+; a symbol like any other.  A compiler that prints a symbol (pcc, LLVM) puts such a name in double quotes: tools/mkgrammar.py writes the one predicate they share, `pdp64_name_needs_quotes`
+; (build/pdp64-reserved.h, copied into pcc by tools/export-pcc-headers.sh and into the LLVM back end by tools/gen-llvm-td.py), and tools/check-reserved.sh tests it against as64.
+;
+; The words the grammar names elsewhere are read from their rules: the registers (rnum, ralias in 05-registers), the bases (basespec), the system registers (sysreg in 41-sysreg: a system register's
+; name is a word only as the operand of mfsr and mtsr), and the three names of floating-point constants (fpname in 60-asm-syntax).  Only those with no other rule are here.
+; Registers, bases and these words are refused in any case of letters (`SP`, `Pc`, `R1`); the system registers and the names of constants in lower case only.
+
+; words that are no registers and no values, and that a programmer writes meaning something else (as64 says what instead)
+reserved-silent = "lr" | "ra" | "ps" | "psw" | "sr"
+
+; a value mark ends a name or a number (`limit.u16`, `0xff.s8`): a name that ends in one cannot be defined
+reserved-mark = ".s8" | ".u8" | ".f8" | ".s16" | ".u16" | ".f16" | ".s32" | ".u32" | ".f32" | ".s64" | ".u64" | ".f64"

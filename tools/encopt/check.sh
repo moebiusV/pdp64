@@ -10,19 +10,19 @@ fail=0
 echo "== random instances against brute force"
 tests/test_random "${ENCOPT_RANDOM:-150}" 20261110
 echo "== small instance"
-./encopt -q tests/small.encopt | diff - tests/small.expected && echo "small: identical to tests/small.expected"
+./encopt -q tests/small.encopt | diff - tests/small.expected && echo "small: identical to tests/small.expected" || { echo "FAIL: small differs from tests/small.expected"; fail=1; }
 echo "== current statistics: the committed selection"
-./encopt -q -C tests/current.encopt | diff - tests/current.committed && echo "committed: identical to tests/current.committed"
+./encopt -q -C tests/current.encopt | diff - tests/current.committed && echo "committed: identical to tests/current.committed" || { echo "FAIL: the committed selection differs from tests/current.committed"; fail=1; }
 echo "== the three objectives on the hand-made instance tests/small2.encopt (static picks A, fetch B, exec C)"
 for o in static fetch exec; do
-	./encopt -q -O $o tests/small2.encopt | diff - tests/small2.$o.expected && echo "small2 $o: identical to tests/small2.$o.expected"
+	./encopt -q -O $o tests/small2.encopt | diff - tests/small2.$o.expected && echo "small2 $o: identical to tests/small2.$o.expected" || { echo "FAIL: small2 $o differs from tests/small2.$o.expected"; fail=1; }
 done
-./encopt -q -O fetch tests/small.encopt >/dev/null 2>&1 && echo "small (version 1 input) accepts -O fetch"
+./encopt -q -O fetch tests/small.encopt >/dev/null 2>&1 && echo "small (version 1 input) accepts -O fetch" || { echo "FAIL: a version 1 input does not accept -O fetch"; fail=1; }
 echo "== current statistics, no reserve (budget 65,536 patterns): the optimum of each objective (exact search)"
 for o in static fetch exec; do
 	f=tests/current.$o; [ $o = static ] && f=tests/current.optimum
 	./encopt -q -O $o tests/current.encopt -o /tmp/encopt-check.$$
-	diff /tmp/encopt-check.$$ $f && echo "$o: identical to $f (deterministic)"
+	diff /tmp/encopt-check.$$ $f && echo "$o: identical to $f (deterministic)" || { echo "FAIL: the $o optimum differs from $f"; fail=1; }
 	grep -q '^status optimal$' /tmp/encopt-check.$$ || { echo "FAIL: the $o optimum is not proved"; fail=1; }
 	grep -E '^(objective |status|objective-credit|metrics encopt)' /tmp/encopt-check.$$
 done
@@ -36,7 +36,8 @@ if command -v python3 >/dev/null 2>&1; then python3 -I tests/test_reader.py || f
 echo "== the profile collector (needs build/pcc/ccom, as64, ld64, sim64)"
 B=../../build
 if [ -x $B/pcc/ccom ] && [ -x $B/as64 ] && [ -x $B/ld64 ] && [ -x $B/sim64 ] && command -v python3 >/dev/null 2>&1; then
-	python3 -I profile.py -o /tmp/encopt-prof.$$ --tests ../../tests/c --summary /tmp/encopt-prof.$$.sum 2>&1 | tail -3
+	python3 -I profile.py -o /tmp/encopt-prof.$$ --tests ../../tests/c --summary /tmp/encopt-prof.$$.sum > /tmp/encopt-prof.$$.log 2>&1 || { echo "FAIL: the profile collector failed"; fail=1; }
+	tail -3 /tmp/encopt-prof.$$.log; rm -f /tmp/encopt-prof.$$.log
 	grep -q '^encopt-weights 1$' /tmp/encopt-prof.$$ && grep -q '^weight dynamic [0-9]* ret$' /tmp/encopt-prof.$$ && echo "profile: weights written, the counts add up to the instructions of sim64 -P (checked inside profile.py)" || { echo "FAIL: the profile"; fail=1; }
 	rm -f /tmp/encopt-prof.$$ /tmp/encopt-prof.$$.sum
 else echo "(compiler or simulator not built: skipped)"; fi

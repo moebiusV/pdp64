@@ -20,6 +20,7 @@ int main(void){
   bad+=try("pc and dp",        "mov tab(pc), r1\nmov 16(dp), r2\n", 1);
   bad+=try("absolute",         "mov @0x1000, r1\n", 1);
   bad+=try("directives",       ".text\n.globl start\nstart: .quad 1, 2\n.byte \"hello\\n\", 'a', '\\n', 0x41, 0b101, 0o17, 0\n.comm buf, 64\n", 1);
+  bad+=try("quoted name + offset", ".quad \"f64\"+8, \"sp\" - 1, 4+\"r5\"\n.ascii \"x\" ; text\n", 1);
   bad+=try(".encode",          ".encode 3\nmov #5, r1\n.encode 0\n.encode\n", 1);
   bad+=try("numeric labels",   "1: sob r2, 1b\nbr 2f\n2: halt\n", 1);
   bad+=try("comment only",     "; nothing here\nclr r1 ; and a comment\n", 1);

@@ -36,7 +36,8 @@ dname = "chk" | "encode" | "fill" | "pool" | "text" | "data" | "bss" | "globl" |
       | "even" | "align" | "space" | "ascii" | "lpad" | "if" | "else" | "endif" | "bugrec"
 dargs = darg *( "," darg )
 ; NASM's `'text'` (no escapes; two or more characters, so `'a'` is the character) and `` `text\n` `` (C's escapes) are strings too
-darg = string | bqstring | sqstring | expr
+; (a string that an operator follows is a quoted name in an expression: `.quad "f64"+8`)
+darg = string !( "+" | "-" | "|" | "^" | "!" | "*" | "%" | "&" | "<<" | ">>" ) | bqstring | sqstring | expr
 
 ; --- NASM's statements (errata 162): the directives without the dot, in the grammar like the others.  They do what the dotted ones do:
 ;   global a, b = .globl      extern a = nothing (an undefined symbol is external)     bits 64      default rel, cpu x = nothing

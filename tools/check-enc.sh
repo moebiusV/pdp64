@@ -8,4 +8,5 @@ B=${BUILD:-build}
 python3 tools/mkenc.py --check
 gcc -O1 -w -Icommon -o "$B/encdrv" tests/enc/encdrv.c common/pdp64enc.c "$B/pdp64-tab.c"
 python3 tools/check-enc.py
-python3 tools/check-drift-enc.py | tail -n 1
+python3 tools/check-drift-enc.py > "$B/drift-enc.out" || { cat "$B/drift-enc.out"; exit 1; }
+tail -n 1 "$B/drift-enc.out"

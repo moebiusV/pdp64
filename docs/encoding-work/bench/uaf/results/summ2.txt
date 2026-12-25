@@ -1,0 +1,45 @@
+K=3 slab-reinstate=0 large-classes=0: peak footprint / baseline median 1.004 p75 1.010 max 1.109; virtual bytes per alloc median 1667
+K=3 slab-reinstate=1 large-classes=0: peak footprint / baseline median 1.004 p75 1.010 max 1.112; virtual bytes per alloc median 584
+K=3 slab-reinstate=1 large-classes=1: peak footprint / baseline median 1.034 p75 1.113 max 1.190; virtual bytes per alloc median 344
+K=7 slab-reinstate=0 large-classes=0: peak footprint / baseline median 1.000 p75 1.004 max 1.062; virtual bytes per alloc median 1531
+K=7 slab-reinstate=1 large-classes=0: peak footprint / baseline median 1.000 p75 1.004 max 1.068; virtual bytes per alloc median 514
+K=7 slab-reinstate=1 large-classes=1: peak footprint / baseline median 1.026 p75 1.091 max 1.188; virtual bytes per alloc median 241
+
+K=7 m=0 L=0
+   find    VA    594.8 MB  peak/base 1.007  rate 0.472 GB/s -> 39-bit 9.7 min; 48-bit 3.5 days; 57-bit 4.8 years;
+   gawk2   VA    193.1 MB  peak/base 1.000  rate 0.495 GB/s -> 39-bit 9.3 min; 48-bit 3.3 days; 57-bit 4.6 years;
+   gitlog  VA   3227.6 MB  peak/base 1.004  rate 1.513 GB/s -> 39-bit 3.0 min; 48-bit 1.1 days; 57-bit 1.5 years;
+   sed     VA    294.2 MB  peak/base 1.000  rate 3.772 GB/s -> 39-bit 1.2 min; 48-bit 0.4 days; 57-bit 221.1 days;
+   sort    VA   2071.3 MB  peak/base 1.000  rate 6.092 GB/s -> 39-bit 0.8 min; 48-bit 0.3 days; 57-bit 136.9 days;
+K=7 m=1 L=0
+   find    VA    278.7 MB  peak/base 1.007  rate 0.221 GB/s -> 39-bit 20.7 min; 48-bit 7.4 days; 57-bit 10.3 years;
+   gawk2   VA    182.2 MB  peak/base 1.000  rate 0.467 GB/s -> 39-bit 9.8 min; 48-bit 3.5 days; 57-bit 4.9 years;
+   gitlog  VA   2854.9 MB  peak/base 1.004  rate 1.338 GB/s -> 39-bit 3.4 min; 48-bit 1.2 days; 57-bit 1.7 years;
+   sed     VA      2.0 MB  peak/base 1.000  rate 0.025 GB/s -> 39-bit 0.1 days; 48-bit 65.0 days; 57-bit 91.2 years;
+   sort    VA   2071.2 MB  peak/base 1.000  rate 6.092 GB/s -> 39-bit 0.8 min; 48-bit 0.3 days; 57-bit 136.9 days;
+K=7 m=1 L=1
+   find    VA     58.9 MB  peak/base 1.012  rate 0.047 GB/s -> 39-bit 98.0 min; 48-bit 34.9 days; 57-bit 48.9 years;
+   gawk2   VA    182.7 MB  peak/base 1.003  rate 0.468 GB/s -> 39-bit 9.8 min; 48-bit 3.5 days; 57-bit 4.9 years;
+   gitlog  VA    605.0 MB  peak/base 1.187  rate 0.284 GB/s -> 39-bit 16.2 min; 48-bit 5.7 days; 57-bit 8.1 years;
+   sed     VA      1.9 MB  peak/base 1.000  rate 0.025 GB/s -> 39-bit 0.1 days; 48-bit 65.3 days; 57-bit 91.5 years;
+   sort    VA   2147.6 MB  peak/base 1.037  rate 6.317 GB/s -> 39-bit 0.7 min; 48-bit 0.3 days; 57-bit 132.0 days;
+
+per trace K=7 m=1 L=1: VA MB, peak/base, large reuses, large retired
+awk         103.4 1.015      3      0
+clang       225.8 1.079  61034   9663
+diff        176.5 1.126      2      0
+find         58.9 1.012   6315   1052
+gawk2       182.7 1.003      2      0
+gcc         203.9 1.091  71371  11600
+git          10.0 1.080    819    134
+gitlog      605.0 1.187  80394  11966
+grep          0.4 1.074      2      0
+ls            2.5 1.097    261     42
+make          0.3 1.000      1      0
+perl        146.4 1.006      5      0
+python       34.6 1.188    240     25
+sed           1.9 1.000      2      0
+sort       2147.6 1.037      2      0
+sqlite       30.1 1.001    119      7
+ssh           0.5 1.000      5      0
+tar           0.6 1.016     22      2

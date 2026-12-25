@@ -19,6 +19,7 @@
 #include <string.h>
 #include <strings.h>
 #include "asmir.h"
+#include "pdp64-reserved.h"
 #include "elf-parser.c"
 #include "relocs.h"
 #include "pdp64-consts.h"
@@ -1113,8 +1114,10 @@ static int write_object(const char *path)
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 /* A name that is used and never defined or declared is an external symbol, which only the linker sees.  Some words are written as a register,
-   a number or a register of another machine, and meant as one: they are no symbols, and the assembler says so (a name the program defines with a
-   label, `=`, .globl, .extern, .comm or in double quotes is a symbol, and is not looked at). */
+   a number, a register of another machine or a system register, and meant as one: they are no symbols, and the assembler says so (a name the program defines with a
+   label, `=`, .globl, .extern, .comm or in double quotes is a symbol, and is not looked at).  The words are listed in spec/grammars.d/63-asm-reserved.hbnf and the
+   rules they come from; pdp64-reserved.h (generated) is the list that pcc and LLVM use to put such a name in double quotes, and tools/check-reserved.sh tests that
+   this function and that list agree. */
 
 static int ci_eq(const char *a, const char *b) { for (; *a && *b; a++, b++) if ((*a | 0x20) != *b) return 0; return !*a && !*b; }
 static int all_dig(const char *p) { if (!*p) return 0; for (; *p; p++) if (*p < '0' || *p > '9') return 0; return 1; }
@@ -1146,6 +1149,15 @@ static const char *silent_msg(const char *nm, char *buf, size_t bs)
 		snprintf(buf, bs, "`%s` alone is no value: it is the functional form of a floating-point constant, `%s(1.5)` (with the parenthesis at once)", nm, nm);
 		return buf;
 	}
+	/* a system register's name (the list is the rule sysreg of the grammar): a word only as the register operand of mfsr and mtsr, which the grammar reads before this is a symbol */
+	for (int k = 0; pdp64_sysreg_names[k]; k++)
+		if (!strcmp(nm, pdp64_sysreg_names[k])) {
+			int ro = 0;
+			for (int j = 0; pdp64_sysreg_readonly[j]; j++) if (!strcmp(nm, pdp64_sysreg_readonly[j])) ro = 1;
+			if (ro) snprintf(buf, bs, "%s is a system register: use mfsr to read it (it is read only, mtsr refuses it)", nm);
+			else snprintf(buf, bs, "%s is a system register: use mfsr to read it and mtsr to write it", nm);
+			return buf;
+		}
 	/* a number with a decimal point or an exponent: the lexer takes the word whole and it is no number */
 	{
 		const char *q = nm; int fl = 0;
