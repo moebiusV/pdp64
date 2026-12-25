@@ -2,7 +2,7 @@
 
 # Part 5. Virtualization and the IOMMU
 
-## The arena: a guest never sees a stale translation
+## The arena: a guest never sees a stale translation<a id="id10697"></a>
 
 **The decision.** The hypervisor tells the hardware where its second-stage tables are (the **arena**, one run of real pages), and the hardware throws away a guest's cached translations whenever those tables may have changed; there is no flush bit for the hypervisor to forget.
 
@@ -66,4 +66,4 @@ A hypervisor cannot keep its second-stage tables scattered; they live in one run
 
 ### Where the manual states it
 
-[6.17.26](../manual/06-kernel.md), with [2.11.6](../manual/02-bus.md) and [6.17.35](../manual/06-kernel.md).
+[6.17.26](../manual/06-kernel.md#id10367), with [2.11.6](../manual/02-bus.md#id10116) and [6.17.35](../manual/06-kernel.md#id10376).

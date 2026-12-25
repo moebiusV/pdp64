@@ -2,7 +2,7 @@
 
 # Part 6. Vector blocks and resume
 
-## Vector blocks resume where they were interrupted, optionally, from a hidden record with a keyed token
+## Vector blocks resume where they were interrupted, optionally, from a hidden record with a keyed token<a id="id10704"></a>
 
 **The decision.** When an exception or an exit interrupts a vector block, the hardware may keep one hidden **resume record** and carry on at the strip where the block stopped; a core that keeps no record is a conforming core, no program may depend on resuming, and a one-use token in the saved status word ties a resume to the suspension that made it.
 
@@ -70,4 +70,4 @@ A program cannot rely on resuming, cannot read the accumulators, and cannot use 
 
 ### Where the manual states it
 
-[6.17.32](../manual/06-kernel.md) and [9.2.6](../manual/09-isa.md).
+[6.17.32](../manual/06-kernel.md#id10373) and [9.2.6](../manual/09-isa.md#id10483).

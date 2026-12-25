@@ -64,7 +64,7 @@ Numbers come from buildabook, never typed by hand: **write ids, never numbers**,
 | what | in the source (`src/`) |
 |---|---|
 | an entry (its identity) | `## [[sec:id10700-annex-name\|hide]] Title` (the next free id) |
-| a citation of an entry of the annex | `[[ref:id10700-annex-name]]`: written as a link with the entry's title |
+| a citation of an entry of the annex | `[[ref:id10700-annex-name\|title]]`: written as a link with the entry's title |
 | a citation of a statement of the manual | `[[ref:id...-name]]` (the id in `docs/manual-src`): written as its number, linked to the chapter |
 
 An entry's name starts with `annex-`. The entries are not numbered. `tools/mkmanual.py` writes the readable copy of each entry here from its source in `src/`: **edit `src/`, never the copies**, and run it again.

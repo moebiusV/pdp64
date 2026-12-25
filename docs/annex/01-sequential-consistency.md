@@ -2,7 +2,7 @@
 
 # Part 1. Memory model and atomics
 
-## Sequential consistency: no fences, and no second spelling of the atomics
+## Sequential consistency: no fences, and no second spelling of the atomics<a id="id10694"></a>
 
 **The decision.** I keep memory **sequentially consistent**: the result of any run on several cores is as if all their loads and stores happened in one order that respects each program's own order.
 
@@ -74,4 +74,4 @@ A program cannot ask for a weaker order to go faster; there is no relaxed load. 
 
 ### Where the manual states it
 
-[7.5.1](../manual/07-smp.md), [9.2.8](../manual/09-isa.md), [7.5.6](../manual/07-smp.md), [7.5.5](../manual/07-smp.md) and [9.13.1](../manual/09-isa.md).
+[7.5.1](../manual/07-smp.md#id10397), [9.2.8](../manual/09-isa.md#id10485), [7.5.6](../manual/07-smp.md#id10402), [7.5.5](../manual/07-smp.md#id10401) and [9.13.1](../manual/09-isa.md#id10578).

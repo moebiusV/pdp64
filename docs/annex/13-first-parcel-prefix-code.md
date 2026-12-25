@@ -2,7 +2,7 @@
 
 # Part 7. Encoding and the instruction set
 
-## The first-parcel prefix code: what the common instructions cost
+## The first-parcel prefix code: what the common instructions cost<a id="id10706"></a>
 
 **The decision.** Every instruction begins with a 16-bit **parcel** whose leading bits are a **prefix code**, so that the first parcel alone says what the instruction is and how long it is (two, four or six bytes), and the shortest prefixes belong to the instructions the compiler emits most.
 
@@ -64,4 +64,4 @@ Instructions are 2-byte aligned and at most 3 parcels; there is no 64-bit immedi
 
 ### Where the manual states it
 
-[9.1.1](../manual/09-isa.md), [9.1.3](../manual/09-isa.md), [9.2.1](../manual/09-isa.md), [9.1.5](../manual/09-isa.md) and [9.2.13](../manual/09-isa.md).
+[9.1.1](../manual/09-isa.md#id10471), [9.1.3](../manual/09-isa.md#id10473), [9.2.1](../manual/09-isa.md#id10478), [9.1.5](../manual/09-isa.md#id10475) and [9.2.13](../manual/09-isa.md#id10490).

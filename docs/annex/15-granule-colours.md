@@ -2,7 +2,7 @@
 
 # Part 9. Memory safety
 
-## Colours on memory and on pointers: an overflow, a stale pointer and a double free each fault where they happen
+## Colours on memory and on pointers: an overflow, a stale pointer and a double free each fault where they happen<a id="id10708"></a>
 
 **The decision.** I give every 16-byte piece of coloured memory a 4-bit colour and every pointer the same 4 bits in its top bits, and a load or store whose pointer colour differs from the colour of the memory it touches faults before it changes anything.
 
@@ -68,4 +68,4 @@ What colouring does not catch: an overflow inside the last 16-byte piece of a bl
 
 ### Where the manual states it
 
-[6.8.1](../manual/06-kernel.md), [6.8.2](../manual/06-kernel.md), [6.8.3](../manual/06-kernel.md), [6.8.5](../manual/06-kernel.md), [6.8.6](../manual/06-kernel.md), [6.8.7](../manual/06-kernel.md), [6.8.9](../manual/06-kernel.md) and [6.8.11](../manual/06-kernel.md).
+[6.8.1](../manual/06-kernel.md#id10296), [6.8.2](../manual/06-kernel.md#id10297), [6.8.3](../manual/06-kernel.md#id10298), [6.8.5](../manual/06-kernel.md#id10300), [6.8.6](../manual/06-kernel.md#id10301), [6.8.7](../manual/06-kernel.md#id10302), [6.8.9](../manual/06-kernel.md#id10304) and [6.8.11](../manual/06-kernel.md#id10306).

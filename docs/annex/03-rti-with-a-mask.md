@@ -2,7 +2,7 @@
 
 # Part 4. Privilege, returns and registers
 
-## Return from interrupt with a register mask: the hardware clears what the kernel forgot
+## Return from interrupt with a register mask: the hardware clears what the kernel forgot<a id="id10696"></a>
 
 **The decision.** The only form of the return instruction `RTI` carries a 32-bit mask naming the registers to keep, and in the same step as the return to a less privileged mode the hardware clears every register the mask does not name.
 
@@ -61,4 +61,4 @@ There is no `RTI` without a mask, so a kernel cannot return to user mode and lea
 
 ### Where the manual states it
 
-[6.17.18](../manual/06-kernel.md), [6.3.5](../manual/06-kernel.md), [6.3.8](../manual/06-kernel.md) and [6.3.10](../manual/06-kernel.md).
+[6.17.18](../manual/06-kernel.md#id10359), [6.3.5](../manual/06-kernel.md#id10268), [6.3.8](../manual/06-kernel.md#id10271) and [6.3.10](../manual/06-kernel.md#id10273).

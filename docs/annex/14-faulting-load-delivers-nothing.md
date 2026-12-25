@@ -2,7 +2,7 @@
 
 # Part 8. The security corpus
 
-## A load that faults delivers no data: the Meltdown rule, checked by a probe
+## A load that faults delivers no data: the Meltdown rule, checked by a probe<a id="id10707"></a>
 
 **The decision.** A load that takes a fault delivers nothing: its destination register keeps its old value, and no later instruction can use a value that the failed access produced; the security corpus holds a small program that checks this and exits with status 0 only if the machine does as the rule says.
 
@@ -64,4 +64,4 @@ No design that forwards a load's data early and checks late. No hardware shortcu
 
 ### Where the manual states it
 
-[9.2.6](../manual/09-isa.md); the probes are listed in `docs/security-corpus.md` as SEC-B17 (this one) and its neighbours.
+[9.2.6](../manual/09-isa.md#id10483); the probes are listed in `docs/security-corpus.md` as SEC-B17 (this one) and its neighbours.
